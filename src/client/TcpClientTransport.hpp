@@ -28,9 +28,13 @@ namespace tcpengine
         void close() override;
 
     private:
+        class ConnectAttempt;
+
         boost::asio::any_io_executor m_executor;
         const ConnectionOptions m_connectionOptions;
-        // 네트워크 스레드에서만 사용
+        // 아래는 네트워크 스레드에서만 사용
+        // 접속 시도가 끝나면 저절로 비워짐
+        std::weak_ptr<ConnectAttempt> m_connectAttempt;
         std::shared_ptr<TcpConnection> m_connection;
         Connection::ConnectionId m_nextConnectionId = 1;
     };

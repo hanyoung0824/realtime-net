@@ -60,11 +60,8 @@ namespace tcpengine
             return addPacketDispatcher(T::id, detail::makePacketDispatcher<T, Connection>(std::move(handler)));
         }
 
-        // 네트워크를 열기 직전의 응용 초기화. false를 반환하거나 예외를 던지면 실행하지 않고 종료
-        virtual bool onStart()
-        {
-            return true;
-        }
+        // 네트워크를 열기 직전에 불림. 실패할 수 있는 준비는 run()을 부르기 전에 끝내야 함
+        virtual void onStart() {}
 
         const ServerSettings &getSettings() const
         {
@@ -98,7 +95,7 @@ namespace tcpengine
         enum class State
         {
             Idle,     // run() 전
-            Starting, // 설정 검사, onStart(), 부품 생성
+            Starting, // onStart(), 부품 생성, 접속 받기 시작
             Running,
             Stopping, // 세션을 끝내고 연결이 닫히기를 기다림
             Stopped,
@@ -112,8 +109,6 @@ namespace tcpengine
         void changeState(State next);
 
         bool validateSettings() const;
-
-        bool callOnStart();
 
         void createComponents();
 

@@ -28,7 +28,7 @@ namespace tcpengine
         // 어느 스레드에서든 호출 가능. 연결이 없으면 버림
         virtual void send(std::shared_ptr<const Connection::Buffer> data) = 0;
 
-        // 지금 연결을 정상 종료함. 어느 스레드에서든 호출 가능
+        // 지금 연결을 정상 종료하고, 접속 중이면 취소해 실패로 알림. 어느 스레드에서든 호출 가능
         virtual void close() = 0;
     };
 } // namespace tcpengine

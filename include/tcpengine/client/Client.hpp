@@ -8,31 +8,21 @@
 
 #include <atomic>
 #include <chrono>
-#include <condition_variable>
 #include <cstdint>
-#include <deque>
 #include <functional>
-#include <future>
 #include <memory>
-#include <mutex>
 #include <optional>
-#include <string>
-#include <thread>
 #include <type_traits>
-
-namespace boost::asio
-{
-    class io_context;
-}
+#include <utility>
 
 namespace tcpengine
 {
-    class ClientState;
-    enum class ClientStateId : std::uint8_t;
-    class ClientTransport;
-    struct ConnectionEvents;
-    class HeartbeatChecker;
+    class ClientSession;
+    class MainEventQueue;
+    class NetworkThread;
     class PacketRouter;
+    class ReconnectTimer;
+    class ServerConnection;
 
     struct DisconnectInfo
     {
@@ -88,11 +78,8 @@ namespace tcpengine
                                        });
         }
 
-        // 네트워크를 열기 직전의 응용 초기화. false를 반환하거나 예외를 던지면 실행하지 않고 종료
-        virtual bool onStart()
-        {
-            return true;
-        }
+        // 네트워크를 열기 직전에 불림. 실패할 수 있는 준비는 run()을 부르기 전에 끝내야 함
+        virtual void onStart() {}
 
         const ClientSettings &getSettings() const
         {
@@ -121,102 +108,80 @@ namespace tcpengine
         bool isConnected() const;
 
     private:
-        // 상태 객체는 ClientState 기반 클래스를 통해서만 Client 내부를 만짐
-        friend class ClientState;
+        enum class ConnectionState
+        {
+            Disconnected, // 접속하지 않았고 재접속도 기다리지 않음
+            Connecting,
+            Connected,
+            WaitingReconnect,
+        };
 
-        // 아래 셋은 메인 스레드에서만 호출
-        // 다음 상태를 기록만 함. 상태 객체의 함수가 끝난 뒤 applyNextState()가 바꿈
-        void changeState(std::unique_ptr<ClientState> next);
+        // 아래는 따로 적지 않으면 메인 스레드에서만 호출
 
-        // 지금 상태에 이벤트를 넘기고, 다음 이벤트를 받기 전에 바뀐 상태를 적용함
-        void dispatch(const std::function<void(ClientState &)> &event);
+        // 이미 실행했거나 설정이 틀리면 false
+        bool canRun() const;
 
-        // 기록된 다음 상태로 바꾸고 onEnter()를 부름. onEnter()에서 또 바뀌면 이어서 처리
-        void applyNextState();
-
-        // 첫 접속 실패나 시작 실패 뒤 정리
-        int stopWithError();
-
-        bool validateSettings() const;
-
-        bool callOnStart();
-
-        // 지원하지 않는 transport면 false
-        bool createComponents();
-
-        // 처음 접속은 실패해도 다시 시도하지 않음
-        std::future<bool> postFirstConnect();
-
-        void startNetworkThread();
-
-        // 연결을 닫고 남은 작업이 끝날 때까지 기다림. 메인 스레드에서 호출
-        void stopNetworkThread();
+        // 네트워크 스레드를 시작하고 접속 결과를 기다림. 처음 접속은 실패해도 다시 시도하지 않음
+        bool connectFirst();
 
         // quit()이 불릴 때까지 이벤트를 처리하고 tickInterval마다 onUpdate()를 부름
         void runMainLoop();
 
-        // 네트워크 스레드가 넘긴 일을 모두 실행
-        void processMainEvents();
+        // Logout을 보내고 연결과 네트워크 스레드를 정리함
+        void shutdown();
+
+        // 부품 생성이나 처음 접속에 실패했을 때 정리하고 run()의 반환값을 돌려줌
+        int stopWithError();
+
+        bool validateSettings() const;
+
+        // 지원하지 않는 transport면 false
+        bool createComponents();
+
+        // 연결을 닫고 남은 작업이 끝날 때까지 기다림
+        void stopNetworkThread();
+
+        // ClientHello와 재접속 토큰을 보내고 응용에 알림
+        void handleConnected();
+
+        // 재접속 시도가 실패함
+        void handleConnectFailed();
+
+        // 다시 접속할지 정하고 응용에 알림. 다시 붙을 수 없는 이유면 세션 토큰을 지움
+        void handleDisconnected(std::optional<DisconnectReason> reason);
+
+        bool shouldReconnect(std::optional<DisconnectReason> reason) const;
+
+        // 재접속할 시각이 됐으면 시도함
+        void reconnectIfDue(std::chrono::steady_clock::time_point now);
+
+        bool addPacketDispatcher(std::uint16_t id, detail::PacketDispatcher dispatcher);
+
+        // 핸들러가 예외를 던지면 로그를 남기고 연결을 끊음
+        void runPacketHandler(std::uint16_t packetId, const std::function<void()> &handle);
 
         // 어느 스레드에서든 호출 가능. 메인 루프가 다음에 깨어날 때 실행
         void postToMain(std::function<void()> event);
 
-        // 메인 스레드에서 호출. 핸들러가 예외를 던지면 로그를 남기고 연결을 끊음
-        void runPacketHandler(std::uint16_t packetId, const std::function<void()> &handle);
-
-        // 결과는 네트워크 스레드에서 onResult로 알림
-        void connect(std::function<void(bool connected)> onResult);
-
-        // 메인 스레드에서 호출. 실패하면 메인 스레드에서 지금 상태의 onConnectFailed()를 부름
-        void reconnect();
-
-        // 아래는 네트워크 스레드에서 호출. 상태와 세션 데이터는 메인 스레드로 넘겨 바꿈
-        void handleConnected(const std::shared_ptr<Connection> &connection);
-
-        void handleDisconnected(const std::shared_ptr<Connection> &connection);
-
-        bool handleServerHello(const std::shared_ptr<Connection> &connection, PacketReader &body);
-
-        bool handleDisconnectNotice(PacketReader &body);
-
-        bool handleSessionStarted(PacketReader &body);
-
-        bool handleSessionResumed(PacketReader &body);
-
-        bool handleResumeFailed(PacketReader &body);
-
-        bool addPacketDispatcher(std::uint16_t id, detail::PacketDispatcher dispatcher);
-
     private:
-        struct WorkGuard;
-
         // 멈춘 뒤 남은 핸들러가 다른 멤버를 잡고 있을 수 있어 가장 나중에 소멸
-        std::unique_ptr<boost::asio::io_context> m_ioContext;
+        std::unique_ptr<NetworkThread> m_networkThread;
+        // 네트워크 스레드가 메인 스레드에 넘긴 일
+        std::unique_ptr<MainEventQueue> m_mainEvents;
         std::unique_ptr<PacketRouter> m_packetRouter;
-        std::unique_ptr<ClientTransport> m_transport;
-        std::shared_ptr<const ConnectionEvents> m_connectionEvents;
-        // 네트워크 스레드에서만 사용
-        std::unique_ptr<HeartbeatChecker> m_heartbeatChecker;
-        // 연결이 없는 동안에도 네트워크 스레드의 run()이 반환하지 않게 붙잡음. stopNetworkThread()에서 놓음
-        std::unique_ptr<WorkGuard> m_workGuard;
-        std::thread m_networkThread;
         const ClientSettings m_settings;
         const std::uint16_t m_protocolVersion;
-
-        // 네트워크 스레드가 메인 스레드에 넘긴 일
-        std::mutex m_mainEventMutex;
-        std::condition_variable m_mainEventReady;
-        std::deque<std::function<void()>> m_mainEvents;
+        // 아래 둘은 위의 멤버를 참조하고, m_session은 m_serverConnection도 참조하므로 순서를 지켜야 함
+        std::unique_ptr<ServerConnection> m_serverConnection;
+        std::unique_ptr<ClientSession> m_session;
         std::atomic<bool> m_quitRequested{false};
 
         // 아래는 메인 스레드에서만 사용
-        std::unique_ptr<ClientState> m_state;
-        std::unique_ptr<ClientState> m_nextState;
+        // run()을 한 번만 실행하고, 실행한 뒤에는 핸들러를 등록하지 못하게 함
+        bool m_started = false;
+        ConnectionState m_connectionState = ConnectionState::Disconnected;
+        std::unique_ptr<ReconnectTimer> m_reconnectTimer;
         // onConnected()를 부른 연결이 아직 있음. onDisconnected()와 짝을 맞춤
         bool m_connectionAnnounced = false;
-        // 비어 있으면 세션 없음
-        std::string m_sessionToken;
-        // 서버가 Disconnect로 알려 준 이유. 연결이 끊길 때 응용에 넘기고 지움
-        std::optional<DisconnectReason> m_disconnectReason;
     };
 } // namespace tcpengine

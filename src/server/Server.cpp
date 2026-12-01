@@ -95,13 +95,7 @@ namespace tcpengine
         }
 
         changeState(State::Starting);
-
-        if (!callOnStart())
-        {
-            changeState(State::Stopped);
-            return 1;
-        }
-
+        onStart();
         createComponents();
         const bool started = m_connectionManager->start();
 
@@ -177,19 +171,6 @@ namespace tcpengine
         catch (const std::exception &e)
         {
             engineLogError("Invalid server settings: ", e.what());
-            return false;
-        }
-    }
-
-    bool Server::callOnStart()
-    {
-        try
-        {
-            return onStart();
-        }
-        catch (const std::exception &e)
-        {
-            engineLogError("onStart() failed: ", e.what());
             return false;
         }
     }
