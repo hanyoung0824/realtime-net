@@ -1,0 +1,54 @@
+# realtime-net
+
+직접 설계하고 Claude Code로 구현해 나가는 C++ 실시간 네트워크 엔진입니다.
+서버와 클라이언트가 공통으로 쓰는 연결 관리, 세션, 재접속을 맡고, 응용은 패킷 처리만 작성합니다.
+
+## 기능
+
+- **전송**: TCP, WebSocket(평문 `ws://`). 설정 파일의 `"transport"`로 고릅니다
+- **세션**: 로그인하면 재접속 토큰을 발급하고, 연결이 끊겨도 정해진 시간 동안 세션을 남겨 이어 붙입니다
+- **연결 관리**: 하트비트, 로그인 제한 시간, 최대 접속 수, 초당 수신 패킷 제한, 보내기 큐 상한
+- **버전 확인**: 접속 직후 엔진과 응용의 프로토콜 버전을 맞춰 보고 다르면 이유를 알리고 끊습니다
+- **정상 종료**: 끊는 이유를 알리고 남은 데이터를 보낸 뒤 닫습니다. 서버는 신호를 받으면 모든 연결을 정리하고 끝납니다
+- **클라이언트**: 네트워크 스레드와 메인 루프를 분리하고, 끊기면 간격을 늘려 가며 다시 접속합니다
+
+## 구조
+
+```
+include/tcpengine/   공개 헤더 (응용이 include)
+src/
+├── utility/         설정, 로그
+├── network/         패킷, 연결, 전송 방식(TcpStream, WebSocketStream), 하트비트
+├── server/          접속 수락, 연결 목록, 접속 제한, 세션
+└── client/          접속, 재접속, 이벤트 큐
+```
+
+전송 방식의 차이는 `src/network/TcpStream.hpp`와 `src/network/WebSocketStream.hpp`에만 있고,
+연결과 전송 계층은 이 둘을 템플릿 인자로 받아 같은 코드를 씁니다.
+
+## 패킷 형식
+
+```
+| size (2바이트) | id (2바이트) | body (size - 4 바이트) |
+```
+
+`size`는 헤더를 포함한 전체 길이이고 모든 정수는 little-endian입니다. id 0은 엔진 제어 패킷입니다.
+WebSocket에서는 같은 바이트를 바이너리 메시지에 담아 보내며, 받는 쪽은 메시지 경계와 상관없이 이어 붙여 나눕니다.
+
+## 빌드
+
+CMake와 vcpkg를 씁니다. 의존성: Boost.Asio, Boost.Beast, nlohmann-json, spdlog
+
+응용 프로젝트에서 `add_subdirectory()`로 추가한 뒤, 서버는 `tcp::server`, 클라이언트는 `tcp::client`,
+패킷 정의만 필요한 쪽은 `tcp::packet`을 링크합니다.
+
+## 계획
+
+- 브라우저와 Node에서 쓰는 TypeScript 클라이언트 (`client-ts/`)
+- WebTransport 전송과 손실을 허용하는 전송(데이터그램)
+
+## 저작권
+
+Copyright (c) Hanyoung Choo. All rights reserved.
+
+이 저장소의 코드는 포트폴리오 목적으로 공개하며, 사용, 복제, 수정, 배포를 허용하지 않습니다.
