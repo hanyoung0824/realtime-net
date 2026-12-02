@@ -59,7 +59,7 @@ namespace tcpengine
 
             if (!transport)
             {
-                throw std::invalid_argument("transport must be one of: tcp");
+                throw std::invalid_argument("transport must be one of: " + std::string(transportTypeNames));
             }
 
             settings.transport = *transport;

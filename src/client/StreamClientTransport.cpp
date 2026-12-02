@@ -1,6 +1,8 @@
-#include "TcpClientTransport.hpp"
+#include "StreamClientTransport.hpp"
 
 #include "EngineLog.hpp"
+#include "TcpStream.hpp"
+#include "WebSocketStream.hpp"
 
 #include <functional>
 #include <memory>
@@ -12,11 +14,14 @@ using asio::ip::tcp;
 
 namespace tcpengine
 {
-    // 이름 풀이 → 연결을 timeout 안에 한 번 시도함. 진행 중인 비동기 작업들이 잡고 있다가 끝나면 사라짐
-    class TcpClientTransport::ConnectAttempt : public std::enable_shared_from_this<TcpClientTransport::ConnectAttempt>
+    // 이름 풀이 → 연결 → 핸드셰이크를 timeout 안에 한 번 시도함. 진행 중인 비동기 작업들이 잡고 있다가 끝나면 사라짐
+    template <typename Stream>
+    class StreamClientTransport<Stream>::ConnectAttempt
+        : public std::enable_shared_from_this<StreamClientTransport<Stream>::ConnectAttempt>
     {
     public:
-        using ConnectedHandler = std::function<void(tcp::socket socket)>;
+        using Socket = typename Stream::Socket;
+        using ConnectedHandler = std::function<void(Socket socket)>;
         using FailedHandler = std::function<void()>;
 
         ConnectAttempt(const asio::any_io_executor &executor, std::string host, unsigned short port,
@@ -29,7 +34,7 @@ namespace tcpengine
         void start(std::chrono::seconds timeout)
         {
             m_timer.expires_after(timeout);
-            m_timer.async_wait([self = shared_from_this()](const boost::system::error_code &ec) {
+            m_timer.async_wait([self = this->shared_from_this()](const boost::system::error_code &ec) {
                 if (!ec)
                 {
                     self->cancel("timed out");
@@ -37,8 +42,8 @@ namespace tcpengine
             });
 
             m_resolver.async_resolve(m_host, std::to_string(m_port),
-                                     [self = shared_from_this()](const boost::system::error_code &ec,
-                                                                 const tcp::resolver::results_type &endpoints) {
+                                     [self = this->shared_from_this()](const boost::system::error_code &ec,
+                                                                       const tcp::resolver::results_type &endpoints) {
                                          self->onResolved(ec, endpoints);
                                      });
         }
@@ -49,7 +54,7 @@ namespace tcpengine
             m_cancelReason = reason;
             m_resolver.cancel();
             boost::system::error_code ignored;
-            m_socket.close(ignored);
+            Stream::lowestLayer(m_socket).close(ignored);
         }
 
     private:
@@ -63,15 +68,28 @@ namespace tcpengine
             }
 
             asio::async_connect(
-                m_socket, endpoints,
-                [self = shared_from_this()](const boost::system::error_code &connectError, const tcp::endpoint &) {
-                    self->onConnected(connectError);
-                });
+                Stream::lowestLayer(m_socket), endpoints,
+                [self = this->shared_from_this()](const boost::system::error_code &connectError,
+                                                  const tcp::endpoint &) { self->onConnected(connectError); });
         }
 
         void onConnected(const boost::system::error_code &ec)
         {
             // 취소와 연결 완료가 거의 동시에 일어나면 ec 없이 올 수 있음
+            if (ec || !m_cancelReason.empty())
+            {
+                fail(ec.message());
+                return;
+            }
+
+            Stream::asyncHandshake(m_socket, m_host, m_port,
+                                   [self = this->shared_from_this()](const boost::system::error_code &handshakeError) {
+                                       self->onHandshaken(handshakeError);
+                                   });
+        }
+
+        void onHandshaken(const boost::system::error_code &ec)
+        {
             if (ec || !m_cancelReason.empty())
             {
                 fail(ec.message());
@@ -85,14 +103,14 @@ namespace tcpengine
         void fail(const std::string &reason)
         {
             m_timer.cancel();
-            engineLogWarning("Failed to connect to ", m_host, ':', m_port, ": ",
-                             m_cancelReason.empty() ? reason : m_cancelReason);
+            engineLogWarning("Failed to connect to ", m_host, ':', m_port, " (", Stream::name,
+                             "): ", m_cancelReason.empty() ? reason : m_cancelReason);
             m_onFailed();
         }
 
     private:
         tcp::resolver m_resolver;
-        tcp::socket m_socket;
+        Socket m_socket;
         asio::steady_timer m_timer;
         const std::string m_host;
         const unsigned short m_port;
@@ -102,18 +120,22 @@ namespace tcpengine
         std::string m_cancelReason;
     };
 
-    TcpClientTransport::TcpClientTransport(asio::any_io_executor executor, ConnectionOptions connectionOptions)
+    template <typename Stream>
+    StreamClientTransport<Stream>::StreamClientTransport(asio::any_io_executor executor,
+                                                         ConnectionOptions connectionOptions)
         : m_executor(std::move(executor)), m_connectionOptions(connectionOptions)
     {
     }
 
-    void TcpClientTransport::connect(const std::string &host, unsigned short port, std::chrono::seconds timeout,
-                                     std::shared_ptr<const ConnectionEvents> events, ConnectResult onResult)
+    template <typename Stream>
+    void StreamClientTransport<Stream>::connect(const std::string &host, unsigned short port,
+                                                std::chrono::seconds timeout,
+                                                std::shared_ptr<const ConnectionEvents> events, ConnectResult onResult)
     {
         asio::post(m_executor, [this, host, port, timeout, events = std::move(events), onResult = std::move(onResult)] {
-            const auto onConnected = [this, events, onResult](tcp::socket socket) {
-                m_connection = std::make_shared<TcpConnection>(std::move(socket), events, m_nextConnectionId++,
-                                                               m_connectionOptions);
+            const auto onConnected = [this, events, onResult](typename Stream::Socket socket) {
+                m_connection = std::make_shared<StreamConnection<Stream>>(std::move(socket), events,
+                                                                          m_nextConnectionId++, m_connectionOptions);
                 m_connection->start();
                 onResult(true);
             };
@@ -124,7 +146,7 @@ namespace tcpengine
         });
     }
 
-    void TcpClientTransport::send(std::shared_ptr<const Connection::Buffer> data)
+    template <typename Stream> void StreamClientTransport<Stream>::send(std::shared_ptr<const Connection::Buffer> data)
     {
         asio::post(m_executor, [this, data = std::move(data)] {
             if (m_connection)
@@ -134,7 +156,7 @@ namespace tcpengine
         });
     }
 
-    void TcpClientTransport::close()
+    template <typename Stream> void StreamClientTransport<Stream>::close()
     {
         asio::post(m_executor, [this] {
             if (const std::shared_ptr<ConnectAttempt> attempt = m_connectAttempt.lock())
@@ -148,4 +170,7 @@ namespace tcpengine
             }
         });
     }
+
+    template class StreamClientTransport<TcpStream>;
+    template class StreamClientTransport<WebSocketStream>;
 } // namespace tcpengine

@@ -1,6 +1,8 @@
-#include "TcpConnection.hpp"
+#include "StreamConnection.hpp"
 
 #include "EngineLog.hpp"
+#include "TcpStream.hpp"
+#include "WebSocketStream.hpp"
 
 #include <algorithm>
 #include <cstdint>
@@ -18,30 +20,30 @@ namespace tcpengine
         constexpr std::size_t receiveBufferSize = 64 * 1024;
     }
 
-    TcpConnection::TcpConnection(tcp::socket socket, std::shared_ptr<const ConnectionEvents> events, ConnectionId id,
-                                 ConnectionOptions options, CloseCallback onClosed)
+    template <typename Stream>
+    StreamConnection<Stream>::StreamConnection(Socket socket, std::shared_ptr<const ConnectionEvents> events,
+                                               ConnectionId id, ConnectionOptions options, CloseCallback onClosed)
         : m_socket(std::move(socket)), m_events(std::move(events)), m_id(id), m_options(options),
           m_closeTimer(m_socket.get_executor()), m_onClosed(std::move(onClosed)), m_receiveBuffer(receiveBufferSize)
     {
         boost::system::error_code ec;
         std::ostringstream address;
-        address << m_socket.remote_endpoint(ec);
+        address << Stream::lowestLayer(m_socket).remote_endpoint(ec);
         m_address = address.str();
 
-        // 작은 패킷을 ACK가 올 때까지 붙잡아 두는 Nagle 알고리즘을 끔. 여러 패킷은 이미 한 번의 쓰기로 묶어 보냄
-        m_socket.set_option(tcp::no_delay(true), ec);
+        Stream::configure(m_socket);
     }
 
-    TcpConnection::~TcpConnection()
+    template <typename Stream> StreamConnection<Stream>::~StreamConnection()
     {
         engineLogDebug("Connection destroyed: ", m_address);
     }
 
-    void TcpConnection::start()
+    template <typename Stream> void StreamConnection<Stream>::start()
     {
-        engineLogInfo("Connected: ", m_address);
+        engineLogInfo("Connected (", Stream::name, "): ", m_address);
 
-        m_events->onConnected(shared_from_this());
+        m_events->onConnected(this->shared_from_this());
 
         // onConnected에서 close()했어도 상대가 끊는 것을 알아야 하므로 읽기는 시작함
         if (m_state != State::Closed)
@@ -50,7 +52,7 @@ namespace tcpengine
         }
     }
 
-    void TcpConnection::send(std::shared_ptr<const Buffer> data)
+    template <typename Stream> void StreamConnection<Stream>::send(std::shared_ptr<const Buffer> data)
     {
         if (m_state != State::Open || !data)
         {
@@ -75,7 +77,7 @@ namespace tcpengine
         }
     }
 
-    void TcpConnection::close()
+    template <typename Stream> void StreamConnection<Stream>::close()
     {
         State expected = State::Open;
 
@@ -91,7 +93,7 @@ namespace tcpengine
         }
 
         m_closeTimer.expires_after(m_options.closeTimeout);
-        m_closeTimer.async_wait([self = shared_from_this()](const boost::system::error_code &ec) {
+        m_closeTimer.async_wait([self = this->shared_from_this()](const boost::system::error_code &ec) {
             if (ec || self->m_state == State::Closed)
             {
                 return;
@@ -103,16 +105,16 @@ namespace tcpengine
 
         if (m_writingPackets.empty())
         {
-            shutdownSend();
+            closeSend();
         }
     }
 
-    void TcpConnection::abort()
+    template <typename Stream> void StreamConnection<Stream>::abort()
     {
         finish(SocketClose::Shutdown);
     }
 
-    void TcpConnection::reset()
+    template <typename Stream> void StreamConnection<Stream>::reset()
     {
         if (m_state == State::Closed)
         {
@@ -121,10 +123,10 @@ namespace tcpengine
 
         m_state = State::Closing;
         // 브로드캐스트처럼 연결 목록을 도는 중에 불릴 수 있어, 그 목록을 바꾸는 onDisconnected는 나중에 부름
-        asio::post(m_socket.get_executor(), [self = shared_from_this()] { self->finish(SocketClose::Reset); });
+        asio::post(m_socket.get_executor(), [self = this->shared_from_this()] { self->finish(SocketClose::Reset); });
     }
 
-    void TcpConnection::finish(SocketClose how)
+    template <typename Stream> void StreamConnection<Stream>::finish(SocketClose how)
     {
         if (m_state == State::Closed)
         {
@@ -134,22 +136,24 @@ namespace tcpengine
         m_state = State::Closed;
         m_closeTimer.cancel();
 
+        // WebSocket도 아래의 TCP 소켓을 바로 닫음. Close 프레임을 주고받는 정상 종료는 closeSend()가 맡음
+        tcp::socket &socket = Stream::lowestLayer(m_socket);
         boost::system::error_code ec;
 
         if (how == SocketClose::Reset)
         {
             // linger 0으로 닫으면 커널 송신 버퍼에 남은 데이터를 버리고 RST를 보냄. 받지 않는 상대에게 버퍼를 묶어 두지
             // 않음
-            m_socket.set_option(tcp::socket::linger(true, 0), ec);
+            socket.set_option(tcp::socket::linger(true, 0), ec);
         }
         else
         {
-            m_socket.shutdown(tcp::socket::shutdown_both, ec);
+            socket.shutdown(tcp::socket::shutdown_both, ec);
         }
 
-        m_socket.close(ec);
+        socket.close(ec);
 
-        m_events->onDisconnected(shared_from_this());
+        m_events->onDisconnected(this->shared_from_this());
 
         if (m_onClosed)
         {
@@ -157,16 +161,16 @@ namespace tcpengine
         }
     }
 
-    void TcpConnection::startRead()
+    template <typename Stream> void StreamConnection<Stream>::startRead()
     {
         asio::mutable_buffer freeSpace = asio::buffer(m_receiveBuffer) + m_receivedLength;
-        m_socket.async_read_some(freeSpace,
-                                 [self = shared_from_this()](const boost::system::error_code &ec, std::size_t length) {
-                                     self->onRead(ec, length);
-                                 });
+        Stream::asyncReadSome(m_socket, freeSpace,
+                              [self = this->shared_from_this()](const boost::system::error_code &ec,
+                                                                std::size_t length) { self->onRead(ec, length); });
     }
 
-    void TcpConnection::onRead(const boost::system::error_code &ec, std::size_t length)
+    template <typename Stream>
+    void StreamConnection<Stream>::onRead(const boost::system::error_code &ec, std::size_t length)
     {
         if (m_state == State::Closed)
         {
@@ -179,7 +183,7 @@ namespace tcpengine
             {
                 engineLogDebug("Closed: ", m_address);
             }
-            else if (ec == asio::error::eof)
+            else if (Stream::isClosedByPeer(ec))
             {
                 engineLogInfo("Disconnected by peer: ", m_address);
             }
@@ -205,7 +209,7 @@ namespace tcpengine
         m_receivedLength += length;
 
         const std::optional<std::size_t> result = m_events->onReceive(
-            shared_from_this(), std::span<const std::uint8_t>(m_receiveBuffer.data(), m_receivedLength));
+            this->shared_from_this(), std::span<const std::uint8_t>(m_receiveBuffer.data(), m_receivedLength));
 
         if (m_state == State::Closed)
         {
@@ -253,20 +257,22 @@ namespace tcpengine
         startRead();
     }
 
-    void TcpConnection::startWrite()
+    template <typename Stream> void StreamConnection<Stream>::startWrite()
     {
         // 쌓인 패킷을 한 번의 쓰기로 묶어 시스템 호출 수를 줄임. 맞바꾸기만 하므로 패킷을 옮기지 않음
         // 전체 크기는 sendQueueLimit이 막고, 시스템 호출 한 번에 넘기는 개수는 Asio가 OS 한도에 맞춰 나눔
+        // WebSocket은 묶음 하나가 메시지 하나가 됨
         std::swap(m_pendingPackets, m_writingPackets);
 
-        // async_write는 버퍼 목록을 값으로 복사해 두므로, vector 대신 가리키기만 하는 span으로 넘김
-        asio::async_write(m_socket, std::span<const OutgoingPacket>(m_writingPackets),
-                          [self = shared_from_this()](const boost::system::error_code &ec, std::size_t length) {
-                              self->onWrite(ec, length);
-                          });
+        // 쓰기 작업은 버퍼 목록을 값으로 복사해 두므로, vector 대신 가리키기만 하는 span으로 넘김
+        Stream::asyncWrite(m_socket, std::span<const OutgoingPacket>(m_writingPackets),
+                           [self = this->shared_from_this()](const boost::system::error_code &ec, std::size_t length) {
+                               self->onWrite(ec, length);
+                           });
     }
 
-    void TcpConnection::onWrite(const boost::system::error_code &ec, std::size_t length)
+    template <typename Stream>
+    void StreamConnection<Stream>::onWrite(const boost::system::error_code &ec, std::size_t length)
     {
         if (m_state == State::Closed)
         {
@@ -296,13 +302,16 @@ namespace tcpengine
         }
         else if (m_state == State::Closing)
         {
-            shutdownSend();
+            closeSend();
         }
     }
 
-    void TcpConnection::shutdownSend()
+    template <typename Stream> void StreamConnection<Stream>::closeSend()
     {
-        boost::system::error_code ec;
-        m_socket.shutdown(tcp::socket::shutdown_send, ec);
+        // 끝나는 것은 진행 중인 읽기가 알려 주므로 결과는 보지 않음. 그때까지 연결을 살려 둠
+        Stream::asyncCloseSend(m_socket, [self = this->shared_from_this()](const boost::system::error_code &) {});
     }
+
+    template class StreamConnection<TcpStream>;
+    template class StreamConnection<WebSocketStream>;
 } // namespace tcpengine

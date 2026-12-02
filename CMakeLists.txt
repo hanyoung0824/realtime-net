@@ -2,6 +2,7 @@ cmake_minimum_required(VERSION 3.25)
 project(tcp_engine LANGUAGES CXX)
 
 find_package(boost_asio CONFIG REQUIRED)
+find_package(boost_beast CONFIG REQUIRED)
 find_package(nlohmann_json CONFIG REQUIRED)
 find_package(spdlog CONFIG REQUIRED)
 find_package(Threads REQUIRED)
@@ -17,6 +18,8 @@ set(SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/src)
 # 빌드 속도용. 각 파일은 쓰는 헤더를 직접 include함
 set(PCH_HEADERS
 	<boost/asio.hpp>
+	<boost/beast/core.hpp>
+	<boost/beast/websocket.hpp>
 	<nlohmann/json.hpp>
 	<atomic>
 	<chrono>
@@ -101,12 +104,14 @@ tcp_engine_add_layer(tcp_engine_network network
 	${SOURCE_DIR}/network/HeartbeatChecker.hpp
 	${SOURCE_DIR}/network/HeartbeatChecker.cpp
 	${SOURCE_DIR}/network/NetworkStats.hpp
-	${SOURCE_DIR}/network/TcpConnection.hpp
-	${SOURCE_DIR}/network/TcpConnection.cpp
+	${SOURCE_DIR}/network/StreamConnection.hpp
+	${SOURCE_DIR}/network/StreamConnection.cpp
+	${SOURCE_DIR}/network/TcpStream.hpp
+	${SOURCE_DIR}/network/WebSocketStream.hpp
 )
 add_library(tcp::network ALIAS tcp_engine_network)
 target_link_libraries(tcp_engine_network
-	PUBLIC tcp::packet tcp::utility Boost::asio Threads::Threads
+	PUBLIC tcp::packet tcp::utility Boost::asio Boost::beast Threads::Threads
 	PRIVATE tcp_engine_utility_internal
 )
 if(WIN32)
@@ -133,16 +138,16 @@ tcp_engine_add_layer(tcp_engine_server server
 	${SOURCE_DIR}/server/ServerTransport.hpp
 	${SOURCE_DIR}/server/ServerTransportFactory.hpp
 	${SOURCE_DIR}/server/ServerTransportFactory.cpp
+	${SOURCE_DIR}/server/StreamServerTransport.hpp
+	${SOURCE_DIR}/server/StreamServerTransport.cpp
 	${SOURCE_DIR}/server/SessionManager.hpp
 	${SOURCE_DIR}/server/SessionManager.cpp
 	${SOURCE_DIR}/server/ShutdownSignalHandler.hpp
 	${SOURCE_DIR}/server/ShutdownSignalHandler.cpp
-	${SOURCE_DIR}/server/TcpConnectionRegistry.hpp
-	${SOURCE_DIR}/server/TcpConnectionRegistry.cpp
+	${SOURCE_DIR}/server/ConnectionRegistry.hpp
+	${SOURCE_DIR}/server/ConnectionRegistry.cpp
 	${SOURCE_DIR}/server/ConnectionGuard.hpp
 	${SOURCE_DIR}/server/ConnectionGuard.cpp
-	${SOURCE_DIR}/server/TcpServerTransport.hpp
-	${SOURCE_DIR}/server/TcpServerTransport.cpp
 )
 add_library(tcp::server ALIAS tcp_engine_server)
 target_link_libraries(tcp_engine_server
@@ -168,10 +173,10 @@ tcp_engine_add_layer(tcp_engine_client client
 	${SOURCE_DIR}/client/NetworkThread.cpp
 	${SOURCE_DIR}/client/ReconnectTimer.hpp
 	${SOURCE_DIR}/client/ReconnectTimer.cpp
+	${SOURCE_DIR}/client/StreamClientTransport.hpp
+	${SOURCE_DIR}/client/StreamClientTransport.cpp
 	${SOURCE_DIR}/client/ServerConnection.hpp
 	${SOURCE_DIR}/client/ServerConnection.cpp
-	${SOURCE_DIR}/client/TcpClientTransport.hpp
-	${SOURCE_DIR}/client/TcpClientTransport.cpp
 )
 add_library(tcp::client ALIAS tcp_engine_client)
 target_link_libraries(tcp_engine_client

@@ -1,6 +1,8 @@
 #include "ServerTransportFactory.hpp"
 
-#include "TcpServerTransport.hpp"
+#include "StreamServerTransport.hpp"
+#include "TcpStream.hpp"
+#include "WebSocketStream.hpp"
 
 namespace tcpengine
 {
@@ -10,13 +12,17 @@ namespace tcpengine
                                                          std::shared_ptr<NetworkStats> stats,
                                                          ServerTransport::CanAccept canAccept)
     {
+        const ConnectionOptions connectionOptions{settings.closeTimeout, settings.sendQueueLimit, std::move(stats)};
+
         switch (settings.transport)
         {
             case TransportType::Tcp:
-                return std::make_unique<TcpServerTransport>(
-                    std::move(executor), settings.port,
-                    ConnectionOptions{settings.closeTimeout, settings.sendQueueLimit, std::move(stats)},
-                    std::move(canAccept), std::move(events));
+                return std::make_unique<TcpServerTransport>(std::move(executor), settings.port, connectionOptions,
+                                                            std::move(canAccept), std::move(events));
+
+            case TransportType::WebSocket:
+                return std::make_unique<WebSocketServerTransport>(std::move(executor), settings.port, connectionOptions,
+                                                                  std::move(canAccept), std::move(events));
         }
 
         return nullptr;

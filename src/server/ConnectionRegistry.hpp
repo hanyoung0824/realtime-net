@@ -3,9 +3,7 @@
 #include "ConnectionEvents.hpp"
 #include "ConnectionOptions.hpp"
 #include "ServerTransport.hpp"
-#include "TcpConnection.hpp"
-
-#include <boost/asio.hpp>
+#include "StreamConnection.hpp"
 
 #include <chrono>
 #include <cstddef>
@@ -16,22 +14,31 @@
 
 namespace tcpengine
 {
-    // TCP 연결 객체의 목록과 수명을 관리함. 수락한 소켓으로 연결을 만들고, 닫히면 목록에서 빼고, 서버 종료 때 모두 닫음
+    // 연결 객체의 목록과 수명을 관리함. 핸드셰이크를 마친 소켓으로 연결을 만들고, 닫히면 목록에서 빼고, 서버 종료 때
+    // 모두 닫음. Stream은 TcpStream이나 WebSocketStream
     // 받아도 되는지와 규칙을 지키는지는 ConnectionGuard가 봄. 네트워크 스레드에서만 사용
-    class TcpConnectionRegistry
+    template <typename Stream> class ConnectionRegistry
     {
     public:
-        TcpConnectionRegistry(std::shared_ptr<const ConnectionEvents> events, ConnectionOptions options,
-                              ServerTransport::CanAccept canAccept);
+        using Socket = typename Stream::Socket;
 
-        TcpConnectionRegistry(const TcpConnectionRegistry &) = delete;
-        TcpConnectionRegistry &operator=(const TcpConnectionRegistry &) = delete;
+        ConnectionRegistry(std::shared_ptr<const ConnectionEvents> events, ConnectionOptions options,
+                           ServerTransport::CanAccept canAccept);
 
-        void addConnection(boost::asio::ip::tcp::socket socket);
+        ConnectionRegistry(const ConnectionRegistry &) = delete;
+        ConnectionRegistry &operator=(const ConnectionRegistry &) = delete;
+
+        void addConnection(Socket socket);
 
         // 모든 연결에 farewell을 보내고 close()함. 이후 들어오는 소켓은 바로 닫음
         // 이미 닫는 중인 연결은 farewell을 보내지 않음. 연결이 모두 닫히면 onAllClosed를 부름. 한 번만 처리함
         void closeAll(std::shared_ptr<const Connection::Buffer> farewell, std::function<void()> onAllClosed);
+
+        // closeAll()이 불린 뒤로 false
+        bool isOpen() const
+        {
+            return m_state == State::Open;
+        }
 
     private:
         enum class State
@@ -46,7 +53,7 @@ namespace tcpengine
         void notifyIfAllClosed();
 
         // 받지 않을 소켓에 ServerFull을 알리고 닫음. 경고 로그는 1초에 한 번으로 묶음
-        void refuse(boost::asio::ip::tcp::socket socket);
+        void refuse(Socket socket);
 
     private:
         const std::shared_ptr<const ConnectionEvents> m_events;
@@ -56,7 +63,7 @@ namespace tcpengine
         std::chrono::steady_clock::time_point m_lastRefusalLog;
         State m_state = State::Open;
         std::function<void()> m_onAllClosed;
-        std::unordered_map<Connection::ConnectionId, std::shared_ptr<TcpConnection>> m_connections;
+        std::unordered_map<Connection::ConnectionId, std::shared_ptr<StreamConnection<Stream>>> m_connections;
         Connection::ConnectionId m_nextId = 1;
     };
 } // namespace tcpengine
