@@ -83,9 +83,3 @@ build/linux-debug/examples/chat/loadtest/loadtest --clients 100 --messages 50
 - WebTransport 전송과 손실을 허용하는 전송(데이터그램). 이동처럼 최신 값만 중요한 데이터는 데이터그램으로,
   나머지는 신뢰 전송으로 보내고, 브라우저는 WebTransport를 먼저 시도한 뒤 안 되면 WebSocket으로 접속
 - 서버 TLS (`wss://`, HTTP/3)
-
-## 저작권
-
-Copyright (c) Hanyoung Choo. All rights reserved.
-
-이 저장소의 코드는 포트폴리오 목적으로 공개하며, 사용, 복제, 수정, 배포를 허용하지 않습니다.
