@@ -1,0 +1,16 @@
+{
+	"engine": {
+		"transport": "tcp",
+		"host": "127.0.0.1",
+		"port": 12345,
+		"closeTimeout": 5,
+		"connectTimeoutSeconds": 5,
+		"reconnectMaxDelaySeconds": 30,
+		"tickIntervalMs": 50
+	},
+	"app": {},
+	"log": {
+		"engine": { "console": { "level": "info" } },
+		"app": { "console": { "level": "info" } }
+	}
+}

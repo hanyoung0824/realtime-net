@@ -21,6 +21,8 @@ src/
 ├── network/         패킷, 연결, 전송 방식(TcpStream, WebSocketStream), 하트비트
 ├── server/          접속 수락, 연결 목록, 접속 제한, 세션
 └── client/          접속, 재접속, 이벤트 큐
+examples/chat/       엔진으로 만든 채팅 서버, 콘솔 클라이언트, 부하 테스트
+tests/               채팅 서버를 띄워 엔진 동작을 확인하는 시나리오 테스트 (Python)
 ```
 
 전송 방식의 차이는 `src/network/TcpStream.hpp`와 `src/network/WebSocketStream.hpp`에만 있고,
@@ -41,6 +43,17 @@ CMake와 vcpkg를 씁니다. 의존성: Boost.Asio, Boost.Beast, nlohmann-json, 
 
 응용 프로젝트에서 `add_subdirectory()`로 추가한 뒤, 서버는 `tcp::server`, 클라이언트는 `tcp::client`,
 패킷 정의만 필요한 쪽은 `tcp::packet`을 링크합니다.
+
+이 저장소를 직접 빌드하면 예제와 테스트도 함께 빌드됩니다. `add_subdirectory()`로 가져가면 기본으로 꺼지며,
+`REALTIME_NET_BUILD_EXAMPLES`, `REALTIME_NET_BUILD_TESTS`로 바꿀 수 있습니다.
+
+```
+cmake --preset linux-debug
+cmake --build --preset linux-debug
+ctest --test-dir build/linux-debug
+```
+
+시나리오 테스트는 같은 시나리오를 TCP와 WebSocket으로 각각 돌립니다.
 
 ## 계획
 

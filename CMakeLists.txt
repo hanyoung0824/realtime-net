@@ -184,3 +184,16 @@ target_link_libraries(tcp_engine_client
 	PRIVATE tcp_engine_network_internal tcp_engine_utility_internal
 )
 target_precompile_headers(tcp_engine_client PRIVATE ${PCH_HEADERS})
+
+# 예제와 서버 시나리오 테스트. 이 저장소를 직접 빌드할 때만 기본으로 켜고, add_subdirectory()로 가져가면 끔
+option(REALTIME_NET_BUILD_EXAMPLES "Build the chat example (server, client, loadtest)" ${PROJECT_IS_TOP_LEVEL})
+option(REALTIME_NET_BUILD_TESTS "Register server scenario tests (needs Python 3 and the examples)" ${PROJECT_IS_TOP_LEVEL})
+
+if(REALTIME_NET_BUILD_EXAMPLES)
+	add_subdirectory(examples/chat)
+endif()
+
+if(REALTIME_NET_BUILD_TESTS)
+	enable_testing()
+	add_subdirectory(tests)
+endif()
