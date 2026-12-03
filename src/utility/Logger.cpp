@@ -12,6 +12,7 @@
 #include <chrono>
 #include <condition_variable>
 #include <cstddef>
+#include <cstdio>
 #include <cstdlib>
 #include <exception>
 #include <iostream>
@@ -55,6 +56,34 @@ namespace realtimenet
 
             return spdlog::level::err;
         }
+
+#ifdef _WIN32
+        // Windows는 콘솔 핸들에 바로 써서 C 런타임의 stdout 버퍼를 거치지 않음
+        using ConsoleSink = spdlog::sinks::stdout_color_sink_mt;
+#else
+        // vcpkg의 spdlog는 SPDLOG_FWRITE_UNLOCKED로 빌드되어 stdout에 잠금 없이 씀(fwrite_unlocked)
+        // 응용이 다른 스레드에서 std::cout으로 쓰면 stdout 버퍼를 함께 고쳐 출력이 섞이거나 사라지므로, 쓰는 동안 잠금
+        class ConsoleSink final : public spdlog::sinks::stdout_color_sink_mt
+        {
+            using Base = spdlog::sinks::stdout_color_sink_mt;
+
+        public:
+            void log(const spdlog::details::log_msg &msg) override
+            {
+                flockfile(stdout);
+                Base::log(msg);
+                funlockfile(stdout);
+            }
+
+            // log()와 같은 순서(stdout, 싱크)로 잠가 서로 기다리는 일이 없게 함
+            void flush() override
+            {
+                flockfile(stdout);
+                Base::flush();
+                funlockfile(stdout);
+            }
+        };
+#endif
     } // namespace
 
     // 모든 출처의 로거가 thread_pool 하나(큐 하나, 로그 스레드 하나)를 함께 써서 쓴 순서대로 출력됨
@@ -110,7 +139,7 @@ namespace realtimenet
 
             if (output.console)
             {
-                auto console = std::make_shared<spdlog::sinks::stdout_color_sink_mt>();
+                auto console = std::make_shared<ConsoleSink>();
                 console->set_level(toSpdlogLevel(output.console->level));
                 console->set_pattern(consolePattern);
                 sinks.push_back(std::move(console));
