@@ -7,7 +7,7 @@
 #include <string>
 #include <utility>
 
-ChatClient::ChatClient(const realtimenet::ClientSettings &settings) : Client(settings, protocolVersion)
+ChatClient::ChatClient(std::string configPath) : Client(std::move(configPath), protocolVersion)
 {
     registerHandler<s2c::ChatNotify>([this](const s2c::ChatNotify &packet) { handleChatNotify(packet); });
     registerHandler<s2c::SetNicknameResult>(

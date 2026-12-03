@@ -15,7 +15,8 @@
 class ChatClient : public realtimenet::Client
 {
 public:
-    explicit ChatClient(const realtimenet::ClientSettings &settings);
+    // configPath가 비어 있으면 실행 파일 옆의 client-config.jsonc
+    explicit ChatClient(std::string configPath);
 
     ~ChatClient() override;
 

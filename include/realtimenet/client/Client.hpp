@@ -12,6 +12,7 @@
 #include <functional>
 #include <memory>
 #include <optional>
+#include <string>
 #include <type_traits>
 #include <utility>
 
@@ -52,8 +53,9 @@ namespace realtimenet
         void quit();
 
     protected:
+        // configPath는 설정 파일 경로. 비어 있으면 실행 파일 옆의 client-config.jsonc
         // protocolVersion은 응용 프로토콜 버전. 서버와 다르면 서버가 VersionMismatch로 끊음
-        Client(const ClientSettings &settings, std::uint16_t protocolVersion);
+        Client(std::string configPath, std::uint16_t protocolVersion);
 
         // handler(const T&)는 메인 스레드에서 호출
         // 패킷은 네트워크 스레드에서 읽고 검사하며, 잘못된 패킷이면 핸들러를 부르지 않고 연결을 끊음
@@ -81,9 +83,10 @@ namespace realtimenet
         // 네트워크를 열기 직전에 불림. 실패할 수 있는 준비는 run()을 부르기 전에 끝내야 함
         virtual void onStart() {}
 
+        // run()이 설정 파일을 읽은 뒤(onStart()부터) 부를 수 있음
         const ClientSettings &getSettings() const
         {
-            return m_settings;
+            return *m_settings;
         }
 
         // 아래 훅은 모두 메인 스레드에서 호출
@@ -133,6 +136,9 @@ namespace realtimenet
         // 부품 생성이나 처음 접속에 실패했을 때 정리하고 run()의 반환값을 돌려줌
         int stopWithError();
 
+        // 실패하면 이유를 출력하고 false. 로그를 시작하기 전이라 표준 오류로 출력
+        bool loadSettings();
+
         // 지원하지 않는 transport면 false
         bool createComponents();
 
@@ -167,7 +173,9 @@ namespace realtimenet
         // 네트워크 스레드가 메인 스레드에 넘긴 일
         std::unique_ptr<MainEventQueue> m_mainEvents;
         std::unique_ptr<PacketRouter> m_packetRouter;
-        const ClientSettings m_settings;
+        const std::string m_configPath;
+        // run()이 읽음
+        std::optional<ClientSettings> m_settings;
         const std::uint16_t m_protocolVersion;
         // 아래 둘은 위의 멤버를 참조하고, m_session은 m_serverConnection도 참조하므로 순서를 지켜야 함
         std::unique_ptr<ServerConnection> m_serverConnection;

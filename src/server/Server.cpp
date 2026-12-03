@@ -1,5 +1,6 @@
 #include "realtimenet/server/Server.hpp"
 
+#include "ConfigPath.hpp"
 #include "ConnectionEvents.hpp"
 #include "ConnectionManager.hpp"
 #include "ControlPackets.hpp"
@@ -14,15 +15,16 @@
 #include <boost/asio/post.hpp>
 
 #include <exception>
+#include <iostream>
 #include <memory>
 #include <span>
 #include <string>
 
 namespace realtimenet
 {
-    Server::Server(const ServerSettings &settings, std::uint16_t protocolVersion)
+    Server::Server(std::string configPath, std::uint16_t protocolVersion)
         : m_ioContext(std::make_unique<boost::asio::io_context>()), m_packetRouter(std::make_unique<PacketRouter>()),
-          m_settings(settings), m_protocolVersion(protocolVersion)
+          m_configPath(std::move(configPath)), m_protocolVersion(protocolVersion)
     {
     }
 
@@ -75,7 +77,13 @@ namespace realtimenet
     int Server::run()
     {
         Logger::installTerminateHandler();
-        const ScopedLogging logging(m_settings.log);
+
+        if (!m_settings && !loadSettings())
+        {
+            return 1;
+        }
+
+        const ScopedLogging logging(m_settings->log);
 
         if (!logging.isStarted())
         {
@@ -156,17 +164,31 @@ namespace realtimenet
         m_state = next;
     }
 
+    bool Server::loadSettings()
+    {
+        try
+        {
+            m_settings = ServerSettings::fromFile(resolveConfigPath(m_configPath, "server-config.jsonc"));
+            return true;
+        }
+        catch (const std::exception &e)
+        {
+            std::cerr << e.what() << '\n';
+            return false;
+        }
+    }
+
     void Server::createComponents()
     {
         const boost::asio::any_io_executor executor = m_ioContext->get_executor();
 
-        m_monitor = std::make_unique<ServerMonitor>(executor, m_settings.statsInterval, [this] {
+        m_monitor = std::make_unique<ServerMonitor>(executor, m_settings->statsInterval, [this] {
             return ServerMonitor::SessionCounts{m_sessionManager->getSessionCount(),
                                                 m_sessionManager->getDetachedCount()};
         });
 
         m_sessionManager = std::make_unique<SessionManager>(
-            executor, m_settings.session.resumeTimeout,
+            executor, m_settings->session.resumeTimeout,
             SessionManager::Callbacks{
                 [this](const std::shared_ptr<Session> &session) { handleSessionStarted(session); },
                 [this](const std::shared_ptr<Session> &session) { handleSessionResumed(session); },
@@ -185,8 +207,8 @@ namespace realtimenet
                                           });
 
         m_connectionManager = std::make_unique<ConnectionManager>(
-            executor, m_settings, m_protocolVersion, m_monitor->getStats(),
-            control::serverHello(control::ServerHello{m_settings.heartbeat}),
+            executor, *m_settings, m_protocolVersion, m_monitor->getStats(),
+            control::serverHello(control::ServerHello{m_settings->heartbeat}),
             std::make_shared<const ConnectionEvents>(
                 [this](const std::shared_ptr<Connection> &connection) { onConnected(connection); },
                 [this](const std::shared_ptr<Connection> &connection, std::span<const std::uint8_t> data) {

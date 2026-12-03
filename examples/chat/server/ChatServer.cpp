@@ -4,13 +4,15 @@
 #include "realtimenet/network/Connection.hpp"
 #include "realtimenet/utility/Log.hpp"
 
+#include <utility>
+
 namespace
 {
     // 입장, 퇴장 알림의 보낸 사람 이름
     constexpr const char *noticeSender = "Server";
 } // namespace
 
-ChatServer::ChatServer(const realtimenet::ServerSettings &settings) : Server(settings, protocolVersion)
+ChatServer::ChatServer(std::string configPath) : Server(std::move(configPath), protocolVersion)
 {
     registerHandler<c2s::Chat>([this](const auto &session, const c2s::Chat &packet) { handleChat(session, packet); });
     registerConnectionHandler<c2s::SetNickname>(

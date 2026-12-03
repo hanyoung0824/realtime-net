@@ -58,6 +58,8 @@ realtime_net_add_layer(realtime_net_utility utility
 	${INCLUDE_DIR}/utility/LogSettings.hpp
 	${INCLUDE_DIR}/utility/TokenBucket.hpp
 	${SOURCE_DIR}/utility/JsonConfig.cpp
+	${SOURCE_DIR}/utility/ConfigPath.hpp
+	${SOURCE_DIR}/utility/ConfigPath.cpp
 	${SOURCE_DIR}/utility/EngineLog.hpp
 	${SOURCE_DIR}/utility/Logger.hpp
 	${SOURCE_DIR}/utility/Logger.cpp

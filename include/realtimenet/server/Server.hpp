@@ -10,6 +10,8 @@
 #include <atomic>
 #include <cstdint>
 #include <memory>
+#include <optional>
+#include <string>
 
 namespace boost::asio
 {
@@ -34,7 +36,7 @@ namespace realtimenet
         Server(const Server &) = delete;
         Server &operator=(const Server &) = delete;
 
-        // 한 번만 호출 가능. 설정이 틀리거나 시작하지 못하면 1 반환
+        // 한 번만 호출 가능. 설정 파일을 읽은 뒤 시작함. 설정 파일이 없거나 틀리거나 시작하지 못하면 1 반환
         int run();
 
         // 어느 스레드에서든 호출 가능, 여러 번 불러도 한 번만 처리. SIGINT, SIGTERM도 이 함수를 거침
@@ -43,8 +45,9 @@ namespace realtimenet
         void stop();
 
     protected:
+        // configPath는 설정 파일 경로. 비어 있으면 실행 파일 옆의 server-config.jsonc
         // protocolVersion은 응용 프로토콜 버전. 클라이언트가 알려 준 값과 다르면 VersionMismatch로 끊음
-        Server(const ServerSettings &settings, std::uint16_t protocolVersion);
+        Server(std::string configPath, std::uint16_t protocolVersion);
 
         // 세션이 있는 연결(로그인 후)에서만 받는 패킷. 세션 없이 오면 엔진이 버리고 로그를 남김
         // handler(const std::shared_ptr<Session>&, const T&)는 네트워크 스레드에서 호출
@@ -63,9 +66,10 @@ namespace realtimenet
         // 네트워크를 열기 직전에 불림. 실패할 수 있는 준비는 run()을 부르기 전에 끝내야 함
         virtual void onStart() {}
 
+        // run()이 설정 파일을 읽은 뒤(onStart()부터) 부를 수 있음
         const ServerSettings &getSettings() const
         {
-            return m_settings;
+            return *m_settings;
         }
 
         virtual void onStop() {}
@@ -108,6 +112,9 @@ namespace realtimenet
         // run()을 부른 스레드(네트워크 스레드)에서만 호출
         void changeState(State next);
 
+        // 실패하면 이유를 출력하고 false. 로그를 시작하기 전이라 표준 오류로 출력
+        bool loadSettings();
+
         void createComponents();
 
         void runUntilStopped();
@@ -144,7 +151,9 @@ namespace realtimenet
         std::unique_ptr<SessionManager> m_sessionManager;
         std::unique_ptr<ConnectionManager> m_connectionManager;
         std::unique_ptr<ShutdownSignalHandler> m_shutdownSignalHandler;
-        const ServerSettings m_settings;
+        const std::string m_configPath;
+        // run()이 읽음
+        std::optional<ServerSettings> m_settings;
         const std::uint16_t m_protocolVersion;
         std::atomic<State> m_state{State::Idle};
         // stop()은 run() 전이나 다른 스레드에서도 불리므로 상태와 따로 둠

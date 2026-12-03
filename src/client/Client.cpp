@@ -2,6 +2,7 @@
 
 #include "ClientSession.hpp"
 #include "ClientTransportFactory.hpp"
+#include "ConfigPath.hpp"
 #include "ControlPackets.hpp"
 #include "EngineLog.hpp"
 #include "Logger.hpp"
@@ -16,6 +17,7 @@
 #include <chrono>
 #include <exception>
 #include <future>
+#include <iostream>
 #include <memory>
 #include <optional>
 #include <utility>
@@ -31,10 +33,10 @@ namespace realtimenet
         }
     } // namespace
 
-    Client::Client(const ClientSettings &settings, std::uint16_t protocolVersion)
+    Client::Client(std::string configPath, std::uint16_t protocolVersion)
         : m_networkThread(std::make_unique<NetworkThread>()), m_mainEvents(std::make_unique<MainEventQueue>()),
-          m_packetRouter(std::make_unique<PacketRouter>()), m_settings(settings), m_protocolVersion(protocolVersion),
-          m_reconnectTimer(std::make_unique<ReconnectTimer>(settings.reconnectMaxDelay))
+          m_packetRouter(std::make_unique<PacketRouter>()), m_configPath(std::move(configPath)),
+          m_protocolVersion(protocolVersion)
     {
     }
 
@@ -70,7 +72,13 @@ namespace realtimenet
     int Client::run()
     {
         Logger::installTerminateHandler();
-        const ScopedLogging logging(m_settings.log);
+
+        if (!m_settings && !loadSettings())
+        {
+            return 1;
+        }
+
+        const ScopedLogging logging(m_settings->log);
 
         if (!logging.isStarted())
         {
@@ -136,12 +144,12 @@ namespace realtimenet
             {
                 reconnectIfDue(now);
                 onUpdate();
-                nextTick += m_settings.tickInterval;
+                nextTick += m_settings->tickInterval;
 
                 // 응용이 오래 걸려 밀렸으면 쌓인 틱을 몰아서 돌리지 않음
                 if (nextTick < now)
                 {
-                    nextTick = now + m_settings.tickInterval;
+                    nextTick = now + m_settings->tickInterval;
                 }
             }
 
@@ -166,11 +174,25 @@ namespace realtimenet
         return 1;
     }
 
+    bool Client::loadSettings()
+    {
+        try
+        {
+            m_settings = ClientSettings::fromFile(resolveConfigPath(m_configPath, "client-config.jsonc"));
+            return true;
+        }
+        catch (const std::exception &e)
+        {
+            std::cerr << e.what() << '\n';
+            return false;
+        }
+    }
+
     bool Client::createComponents()
     {
         const boost::asio::any_io_executor executor = m_networkThread->getExecutor();
 
-        std::unique_ptr<ClientTransport> transport = makeClientTransport(executor, m_settings);
+        std::unique_ptr<ClientTransport> transport = makeClientTransport(executor, *m_settings);
 
         if (!transport)
         {
@@ -179,12 +201,13 @@ namespace realtimenet
         }
 
         m_serverConnection = std::make_unique<ServerConnection>(
-            executor, std::move(transport), m_settings, *m_packetRouter,
+            executor, std::move(transport), *m_settings, *m_packetRouter,
             [this] { postToMain([this] { handleConnected(); }); },
             [this](std::optional<DisconnectReason> reason) {
                 postToMain([this, reason] { handleDisconnected(reason); });
             });
 
+        m_reconnectTimer = std::make_unique<ReconnectTimer>(m_settings->reconnectMaxDelay);
         m_session = std::make_unique<ClientSession>(
             *m_packetRouter, *m_serverConnection, *m_mainEvents, [this] { onSessionResumed(); },
             [this] { onSessionLost(); });
@@ -259,7 +282,7 @@ namespace realtimenet
     {
         // 나가는 중이면 Connected가 아니므로 다시 접속하지 않음
         return m_connectionState == ConnectionState::Connected && isReconnectable(reason) &&
-               m_settings.reconnectMaxDelay.count() > 0;
+               m_settings->reconnectMaxDelay.count() > 0;
     }
 
     void Client::reconnectIfDue(std::chrono::steady_clock::time_point now)
