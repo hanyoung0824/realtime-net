@@ -3,9 +3,9 @@
 #include "LoginDeadline.hpp"
 #include "NetworkStats.hpp"
 #include "ReceiveRateLimiter.hpp"
-#include "tcpengine/network/Connection.hpp"
-#include "tcpengine/network/DisconnectReason.hpp"
-#include "tcpengine/network/packet/PacketReader.hpp"
+#include "realtimenet/network/Connection.hpp"
+#include "realtimenet/network/DisconnectReason.hpp"
+#include "realtimenet/network/packet/PacketReader.hpp"
 
 #include <boost/asio.hpp>
 
@@ -15,7 +15,7 @@
 #include <memory>
 #include <unordered_map>
 
-namespace tcpengine
+namespace realtimenet
 {
     // 연결을 받아 줘도 되는지 판단함. 전송 방식과 무관함
     // 최대 접속 수, 접속 → ClientHello로 버전 확인 → 로그인 순서, 수신량을 봄. 네트워크 스레드에서만 사용
@@ -82,4 +82,4 @@ namespace tcpengine
         LoginDeadline m_loginDeadline;
         std::unordered_map<Connection::ConnectionId, State> m_states;
     };
-} // namespace tcpengine
+} // namespace realtimenet

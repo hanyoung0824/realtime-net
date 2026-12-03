@@ -4,7 +4,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace tcpengine
+namespace realtimenet
 {
     // 연결들이 함께 쌓는 송수신 통계. 횟수는 시작부터 누적이며 보고하는 쪽이 이전 값과의 차이로 구간 값을 구함
     // 네트워크 스레드에서만 사용. 멀티스레드가 되면 atomic이나 스레드별 카운터로 바꿔야 함
@@ -39,4 +39,4 @@ namespace tcpengine
             peakSendQueueBytes = std::max(peakSendQueueBytes, queuedBytes);
         }
     };
-} // namespace tcpengine
+} // namespace realtimenet

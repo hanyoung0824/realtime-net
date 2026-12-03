@@ -1,11 +1,11 @@
 #pragma once
 
-#include "tcpengine/network/packet/PacketReader.hpp"
+#include "realtimenet/network/packet/PacketReader.hpp"
 
 #include <functional>
 #include <string>
 
-namespace tcpengine
+namespace realtimenet
 {
     class MainEventQueue;
     class PacketRouter;
@@ -52,4 +52,4 @@ namespace tcpengine
         // 메인 스레드에서만 사용. 비어 있으면 세션 없음
         std::string m_token;
     };
-} // namespace tcpengine
+} // namespace realtimenet

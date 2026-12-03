@@ -7,7 +7,7 @@
 #include <string>
 #include <utility>
 
-ChatClient::ChatClient(const tcpengine::ClientSettings &settings) : Client(settings, protocolVersion)
+ChatClient::ChatClient(const realtimenet::ClientSettings &settings) : Client(settings, protocolVersion)
 {
     registerHandler<s2c::ChatNotify>([this](const s2c::ChatNotify &packet) { handleChatNotify(packet); });
     registerHandler<s2c::SetNicknameResult>(
@@ -114,7 +114,7 @@ void ChatClient::handleInputLine(const std::string &line)
     send(packet);
 }
 
-void ChatClient::onDisconnected(const tcpengine::DisconnectInfo &info)
+void ChatClient::onDisconnected(const realtimenet::DisconnectInfo &info)
 {
     if (m_quitting)
     {
@@ -125,7 +125,7 @@ void ChatClient::onDisconnected(const tcpengine::DisconnectInfo &info)
 
     if (info.reason)
     {
-        std::cout << " (" << tcpengine::toString(*info.reason) << ')';
+        std::cout << " (" << realtimenet::toString(*info.reason) << ')';
     }
 
     std::cout << (info.willReconnect ? ", reconnecting...\n" : ", press Enter to exit\n") << std::flush;

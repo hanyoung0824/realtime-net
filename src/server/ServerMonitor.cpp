@@ -4,7 +4,7 @@
 
 #include <cstdint>
 
-namespace tcpengine
+namespace realtimenet
 {
     ServerMonitor::ServerMonitor(boost::asio::any_io_executor executor, std::chrono::seconds interval,
                                  SessionCounter countSessions)
@@ -72,4 +72,4 @@ namespace tcpengine
         m_previous = *m_stats;
         m_previousTime = now;
     }
-} // namespace tcpengine
+} // namespace realtimenet

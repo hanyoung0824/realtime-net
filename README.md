@@ -15,7 +15,7 @@
 ## 구조
 
 ```
-include/tcpengine/   공개 헤더 (응용이 include)
+include/realtimenet/ 공개 헤더 (응용이 include)
 src/
 ├── utility/         설정, 로그
 ├── network/         패킷, 연결, 전송 방식(TcpStream, WebSocketStream), 하트비트
@@ -41,8 +41,8 @@ WebSocket에서는 같은 바이트를 바이너리 메시지에 담아 보내�
 
 CMake와 vcpkg를 씁니다. 의존성: Boost.Asio, Boost.Beast, nlohmann-json, spdlog
 
-응용 프로젝트에서 `add_subdirectory()`로 추가한 뒤, 서버는 `tcp::server`, 클라이언트는 `tcp::client`,
-패킷 정의만 필요한 쪽은 `tcp::packet`을 링크합니다.
+응용 프로젝트에서 `add_subdirectory()`로 추가한 뒤, 서버는 `realtimenet::server`, 클라이언트는 `realtimenet::client`,
+패킷 정의만 필요한 쪽은 `realtimenet::packet`을 링크합니다.
 
 이 저장소를 직접 빌드하면 예제와 테스트도 함께 빌드됩니다. `add_subdirectory()`로 가져가면 기본으로 꺼지며,
 `REALTIME_NET_BUILD_EXAMPLES`, `REALTIME_NET_BUILD_TESTS`로 바꿀 수 있습니다.

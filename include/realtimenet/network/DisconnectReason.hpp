@@ -3,7 +3,7 @@
 #include <cstdint>
 #include <string_view>
 
-namespace tcpengine
+namespace realtimenet
 {
     // 서버가 연결을 끊기 전에 클라이언트에 알려 주는 이유
     // 하트비트, 수신 제한, 쓰기 큐 상한처럼 응답이 없거나 악성인 상대는 알리지 않고 바로 끊음
@@ -43,4 +43,4 @@ namespace tcpengine
 
         return "unknown";
     }
-} // namespace tcpengine
+} // namespace realtimenet

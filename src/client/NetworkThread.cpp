@@ -1,6 +1,6 @@
 #include "NetworkThread.hpp"
 
-namespace tcpengine
+namespace realtimenet
 {
     boost::asio::any_io_executor NetworkThread::getExecutor()
     {
@@ -23,4 +23,4 @@ namespace tcpengine
         m_workGuard.reset();
         m_thread.join();
     }
-} // namespace tcpengine
+} // namespace realtimenet

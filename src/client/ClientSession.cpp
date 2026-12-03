@@ -9,7 +9,7 @@
 #include <memory>
 #include <utility>
 
-namespace tcpengine
+namespace realtimenet
 {
     ClientSession::ClientSession(PacketRouter &router, ServerConnection &connection, MainEventQueue &mainEvents,
                                  Handler onResumed, Handler onLost)
@@ -88,4 +88,4 @@ namespace tcpengine
         });
         return true;
     }
-} // namespace tcpengine
+} // namespace realtimenet

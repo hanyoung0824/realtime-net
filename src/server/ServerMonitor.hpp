@@ -9,7 +9,7 @@
 #include <functional>
 #include <memory>
 
-namespace tcpengine
+namespace realtimenet
 {
     // 서버 상태를 모으고 interval마다 engine 로그 한 줄로 남김. 횟수는 지난 보고 이후의 값, 송수신은 초당 값
     // 송수신 통계는 getStats()를 받은 쪽들이 쌓음. 네트워크 스레드에서만 사용
@@ -54,4 +54,4 @@ namespace tcpengine
         NetworkStats m_previous;
         std::chrono::steady_clock::time_point m_previousTime;
     };
-} // namespace tcpengine
+} // namespace realtimenet

@@ -2,7 +2,7 @@
 
 #include "ConnectionEvents.hpp"
 #include "ConnectionOptions.hpp"
-#include "tcpengine/network/Connection.hpp"
+#include "realtimenet/network/Connection.hpp"
 
 #include <boost/asio.hpp>
 
@@ -13,7 +13,7 @@
 #include <string>
 #include <vector>
 
-namespace tcpengine
+namespace realtimenet
 {
     // 바이트 스트림 위의 연결. Stream은 TcpStream이나 WebSocketStream이며 소켓을 다루는 방법만 다름
     // 구현은 StreamConnection.cpp에 있고 두 Stream으로 명시적 인스턴스화함
@@ -126,4 +126,4 @@ namespace tcpengine
 
     using TcpConnection = StreamConnection<TcpStream>;
     using WebSocketConnection = StreamConnection<WebSocketStream>;
-} // namespace tcpengine
+} // namespace realtimenet

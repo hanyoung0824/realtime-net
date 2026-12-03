@@ -1,9 +1,9 @@
 #pragma once
 
 #include "Protocol.hpp"
-#include "tcpengine/network/packet/Packet.hpp"
-#include "tcpengine/network/packet/PacketReader.hpp"
-#include "tcpengine/network/packet/PacketWriter.hpp"
+#include "realtimenet/network/packet/Packet.hpp"
+#include "realtimenet/network/packet/PacketReader.hpp"
+#include "realtimenet/network/packet/PacketWriter.hpp"
 
 #include <cstdint>
 #include <string>
@@ -12,13 +12,13 @@
 // 받은 값은 믿을 수 없으므로 validate()에서 값 규칙 검사 필수
 namespace s2c
 {
-    class ChatNotify : public tcpengine::Packet<PacketId::S2C_ChatNotify>
+    class ChatNotify : public realtimenet::Packet<PacketId::S2C_ChatNotify>
     {
     public:
         ChatNotify() = default;
         ChatNotify(std::string sender, std::string message) : sender(std::move(sender)), message(std::move(message)) {}
 
-        bool read(tcpengine::PacketReader &reader) override
+        bool read(realtimenet::PacketReader &reader) override
         {
             return reader.readString(sender) && reader.readString(message);
         }
@@ -28,7 +28,7 @@ namespace s2c
             return message.size() <= maxChatMessageLength;
         }
 
-        void write(tcpengine::PacketWriter &writer) const override
+        void write(realtimenet::PacketWriter &writer) const override
         {
             writer.writeString(sender);
             writer.writeString(message);
@@ -39,7 +39,7 @@ namespace s2c
         std::string message;
     };
 
-    class SetNicknameResult : public tcpengine::Packet<PacketId::S2C_SetNicknameResult>
+    class SetNicknameResult : public realtimenet::Packet<PacketId::S2C_SetNicknameResult>
     {
     public:
         SetNicknameResult() = default;
@@ -47,7 +47,7 @@ namespace s2c
         {
         }
 
-        bool read(tcpengine::PacketReader &reader) override
+        bool read(realtimenet::PacketReader &reader) override
         {
             std::uint16_t value = 0;
 
@@ -65,7 +65,7 @@ namespace s2c
             return result <= NicknameResult::AlreadySet && nickname.size() <= maxNicknameLength;
         }
 
-        void write(tcpengine::PacketWriter &writer) const override
+        void write(realtimenet::PacketWriter &writer) const override
         {
             writer.writeUInt16(static_cast<std::uint16_t>(result));
             writer.writeString(nickname);

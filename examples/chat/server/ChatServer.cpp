@@ -1,10 +1,10 @@
 #include "ChatServer.hpp"
 
 #include "ServerToClient.hpp"
-#include "tcpengine/network/Connection.hpp"
-#include "tcpengine/utility/Log.hpp"
+#include "realtimenet/network/Connection.hpp"
+#include "realtimenet/utility/Log.hpp"
 
-ChatServer::ChatServer(const tcpengine::ServerSettings &engineSettings, const ChatServerSettings &settings)
+ChatServer::ChatServer(const realtimenet::ServerSettings &engineSettings, const ChatServerSettings &settings)
     : Server(engineSettings, protocolVersion), m_settings(settings)
 {
     registerHandler<c2s::Chat>([this](const auto &session, const c2s::Chat &packet) { handleChat(session, packet); });
@@ -14,26 +14,27 @@ ChatServer::ChatServer(const tcpengine::ServerSettings &engineSettings, const Ch
 
 void ChatServer::onStop()
 {
-    tcpengine::logInfo("Server stopped");
+    realtimenet::logInfo("Server stopped");
 }
 
-void ChatServer::onSessionResumed(const std::shared_ptr<tcpengine::Session> &session)
+void ChatServer::onSessionResumed(const std::shared_ptr<realtimenet::Session> &session)
 {
     if (std::shared_ptr<User> user = m_users.find(session->getId()))
     {
-        tcpengine::logInfo(user->getNickname(), " reconnected");
+        realtimenet::logInfo(user->getNickname(), " reconnected");
     }
 }
 
-void ChatServer::onSessionDetached(const std::shared_ptr<tcpengine::Session> &session)
+void ChatServer::onSessionDetached(const std::shared_ptr<realtimenet::Session> &session)
 {
     if (std::shared_ptr<User> user = m_users.find(session->getId()))
     {
-        tcpengine::logInfo(user->getNickname(), " disconnected, waiting for reconnect");
+        realtimenet::logInfo(user->getNickname(), " disconnected, waiting for reconnect");
     }
 }
 
-void ChatServer::onSessionEnded(const std::shared_ptr<tcpengine::Session> &session, tcpengine::SessionEndReason reason)
+void ChatServer::onSessionEnded(const std::shared_ptr<realtimenet::Session> &session,
+                                realtimenet::SessionEndReason reason)
 {
     std::shared_ptr<User> user = m_users.find(session->getId());
 
@@ -45,13 +46,13 @@ void ChatServer::onSessionEnded(const std::shared_ptr<tcpengine::Session> &sessi
     m_users.remove(user->getId());
 
     // 서버 종료 때는 모두 나가므로 알릴 필요 없음. 알리면 사용자 수의 제곱만큼 패킷이 나감
-    if (reason != tcpengine::SessionEndReason::ServerStopped)
+    if (reason != realtimenet::SessionEndReason::ServerStopped)
     {
         m_users.broadcast(s2c::ChatNotify(m_settings.noticeSender, user->getNickname() + " left"));
     }
 }
 
-void ChatServer::handleChat(const std::shared_ptr<tcpengine::Session> &session, const c2s::Chat &packet)
+void ChatServer::handleChat(const std::shared_ptr<realtimenet::Session> &session, const c2s::Chat &packet)
 {
     std::shared_ptr<User> user = m_users.find(session->getId());
 
@@ -68,12 +69,12 @@ void ChatServer::handleChat(const std::shared_ptr<tcpengine::Session> &session, 
     }
 
     // 메시지마다 남기면 부하가 클 때 출력이 병목이 되므로 Debug
-    tcpengine::logDebug(user->getNickname(), ": ", packet.message);
+    realtimenet::logDebug(user->getNickname(), ": ", packet.message);
 
     m_users.broadcast(s2c::ChatNotify(user->getNickname(), packet.message));
 }
 
-void ChatServer::handleSetNickname(const std::shared_ptr<tcpengine::Connection> &connection,
+void ChatServer::handleSetNickname(const std::shared_ptr<realtimenet::Connection> &connection,
                                    const c2s::SetNickname &packet)
 {
     NicknameResult result = NicknameResult::Ok;
@@ -97,7 +98,7 @@ void ChatServer::handleSetNickname(const std::shared_ptr<tcpengine::Connection> 
         return;
     }
 
-    std::shared_ptr<tcpengine::Session> session = startSession(connection);
+    std::shared_ptr<realtimenet::Session> session = startSession(connection);
 
     if (!session)
     {
@@ -107,8 +108,8 @@ void ChatServer::handleSetNickname(const std::shared_ptr<tcpengine::Connection> 
     const ChatLimitSettings &chatLimit = m_settings.chatLimit;
     std::shared_ptr<User> user =
         m_users.add(session, packet.nickname,
-                    tcpengine::TokenBucket(chatLimit.messages / chatLimit.perSeconds, chatLimit.messages));
-    tcpengine::logInfo(connection->getAddress(), " entered as ", packet.nickname);
+                    realtimenet::TokenBucket(chatLimit.messages / chatLimit.perSeconds, chatLimit.messages));
+    realtimenet::logInfo(connection->getAddress(), " entered as ", packet.nickname);
 
     user->send(s2c::SetNicknameResult(NicknameResult::Ok, packet.nickname));
     m_users.broadcast(s2c::ChatNotify(m_settings.noticeSender, packet.nickname + " joined"), user.get());

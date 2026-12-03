@@ -2,7 +2,7 @@
 
 #include <utility>
 
-namespace tcpengine
+namespace realtimenet
 {
     void MainEventQueue::post(std::function<void()> event)
     {
@@ -42,4 +42,4 @@ namespace tcpengine
         m_ready.wait_until(lock, time, [this] { return !m_events.empty() || m_wakeRequested; });
         m_wakeRequested = false;
     }
-} // namespace tcpengine
+} // namespace realtimenet

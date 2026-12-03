@@ -10,7 +10,7 @@
 #include <memory>
 #include <string>
 
-namespace tcpengine
+namespace realtimenet
 {
     // TCP로 접속한 뒤 Stream의 핸드셰이크를 거쳐 연결로 만듦. Stream은 TcpStream이나 WebSocketStream
     template <typename Stream> class StreamClientTransport final : public ClientTransport
@@ -45,4 +45,4 @@ namespace tcpengine
 
     using TcpClientTransport = StreamClientTransport<TcpStream>;
     using WebSocketClientTransport = StreamClientTransport<WebSocketStream>;
-} // namespace tcpengine
+} // namespace realtimenet

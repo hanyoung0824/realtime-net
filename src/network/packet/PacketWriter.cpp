@@ -1,10 +1,10 @@
-#include "tcpengine/network/packet/PacketWriter.hpp"
+#include "realtimenet/network/packet/PacketWriter.hpp"
 
-#include "tcpengine/network/packet/Packet.hpp"
+#include "realtimenet/network/packet/Packet.hpp"
 
 #include <limits>
 
-namespace tcpengine
+namespace realtimenet
 {
     PacketWriter::PacketWriter(std::uint16_t id)
     {
@@ -42,4 +42,4 @@ namespace tcpengine
         m_buffer[1] = static_cast<std::uint8_t>(size >> 8);
         return std::move(m_buffer);
     }
-} // namespace tcpengine
+} // namespace realtimenet

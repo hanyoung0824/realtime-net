@@ -1,4 +1,4 @@
-#include "tcpengine/client/Client.hpp"
+#include "realtimenet/client/Client.hpp"
 
 #include "ClientSession.hpp"
 #include "ClientTransportFactory.hpp"
@@ -20,7 +20,7 @@
 #include <optional>
 #include <utility>
 
-namespace tcpengine
+namespace realtimenet
 {
     namespace
     {
@@ -325,4 +325,4 @@ namespace tcpengine
     {
         m_mainEvents->post(std::move(event));
     }
-} // namespace tcpengine
+} // namespace realtimenet

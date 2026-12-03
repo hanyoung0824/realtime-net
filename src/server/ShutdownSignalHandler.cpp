@@ -4,7 +4,7 @@
 
 #include <csignal>
 
-namespace tcpengine
+namespace realtimenet
 {
     ShutdownSignalHandler::ShutdownSignalHandler(boost::asio::any_io_executor executor,
                                                  std::function<void()> onShutdown, std::function<void()> onForce)
@@ -37,4 +37,4 @@ namespace tcpengine
             wait();
         });
     }
-} // namespace tcpengine
+} // namespace realtimenet

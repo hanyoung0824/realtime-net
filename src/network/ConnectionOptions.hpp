@@ -7,7 +7,7 @@
 #include <memory>
 #include <optional>
 
-namespace tcpengine
+namespace realtimenet
 {
     struct ConnectionOptions
     {
@@ -21,4 +21,4 @@ namespace tcpengine
         // 송수신 통계를 쌓을 곳. 같은 서버나 클라이언트의 연결이 함께 씀
         std::shared_ptr<NetworkStats> stats = std::make_shared<NetworkStats>();
     };
-} // namespace tcpengine
+} // namespace realtimenet

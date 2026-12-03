@@ -4,7 +4,7 @@
 
 #include <utility>
 
-namespace tcpengine
+namespace realtimenet
 {
     HeartbeatChecker::Entry::Entry(boost::asio::any_io_executor executor, const std::shared_ptr<Connection> &connection,
                                    const HeartbeatSettings &settings,
@@ -99,4 +99,4 @@ namespace tcpengine
 
         schedule(id, entry);
     }
-} // namespace tcpengine
+} // namespace realtimenet

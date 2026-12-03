@@ -10,7 +10,7 @@
 #include <array>
 #include <vector>
 
-namespace tcpengine
+namespace realtimenet
 {
     namespace
     {
@@ -202,4 +202,4 @@ namespace tcpengine
 
     template class ConnectionRegistry<TcpStream>;
     template class ConnectionRegistry<WebSocketStream>;
-} // namespace tcpengine
+} // namespace realtimenet

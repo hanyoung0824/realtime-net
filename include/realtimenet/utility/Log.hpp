@@ -4,7 +4,7 @@
 #include <string>
 
 // 응용 로그를 남길 때 씀. 모두 어느 스레드에서 불러도 되며, 저장만 하고 실제 출력은 로그 스레드가 함
-namespace tcpengine
+namespace realtimenet
 {
     enum class LogLevel
     {
@@ -56,4 +56,4 @@ namespace tcpengine
     {
         log(LogLevel::Error, args...);
     }
-} // namespace tcpengine
+} // namespace realtimenet

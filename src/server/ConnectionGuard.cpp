@@ -6,7 +6,7 @@
 #include <optional>
 #include <utility>
 
-namespace tcpengine
+namespace realtimenet
 {
     ConnectionGuard::ConnectionGuard(boost::asio::any_io_executor executor, const Settings &settings,
                                      std::shared_ptr<NetworkStats> stats, Disconnect disconnect)
@@ -124,4 +124,4 @@ namespace tcpengine
         it->second = next;
         return true;
     }
-} // namespace tcpengine
+} // namespace realtimenet

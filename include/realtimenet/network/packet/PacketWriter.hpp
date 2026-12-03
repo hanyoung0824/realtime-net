@@ -5,7 +5,7 @@
 #include <string_view>
 #include <vector>
 
-namespace tcpengine
+namespace realtimenet
 {
     class PacketWriter
     {
@@ -23,4 +23,4 @@ namespace tcpengine
         std::vector<std::uint8_t> m_buffer;
         bool m_failed = false;
     };
-} // namespace tcpengine
+} // namespace realtimenet

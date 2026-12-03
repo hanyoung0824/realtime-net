@@ -1,13 +1,13 @@
 #pragma once
 
-#include "tcpengine/network/Connection.hpp"
-#include "tcpengine/network/packet/Packet.hpp"
+#include "realtimenet/network/Connection.hpp"
+#include "realtimenet/network/packet/Packet.hpp"
 
 #include <cstdint>
 #include <memory>
 #include <utility>
 
-namespace tcpengine
+namespace realtimenet
 {
     enum class SessionEndReason
     {
@@ -73,4 +73,4 @@ namespace tcpengine
     protected:
         Session() = default;
     };
-} // namespace tcpengine
+} // namespace realtimenet

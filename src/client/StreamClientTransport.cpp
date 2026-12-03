@@ -12,7 +12,7 @@
 namespace asio = boost::asio;
 using asio::ip::tcp;
 
-namespace tcpengine
+namespace realtimenet
 {
     // 이름 풀이 → 연결 → 핸드셰이크를 timeout 안에 한 번 시도함. 진행 중인 비동기 작업들이 잡고 있다가 끝나면 사라짐
     template <typename Stream>
@@ -173,4 +173,4 @@ namespace tcpengine
 
     template class StreamClientTransport<TcpStream>;
     template class StreamClientTransport<WebSocketStream>;
-} // namespace tcpengine
+} // namespace realtimenet

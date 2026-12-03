@@ -7,7 +7,7 @@
 #include <optional>
 #include <thread>
 
-namespace tcpengine
+namespace realtimenet
 {
     // io_context와 이를 돌리는 스레드. 시작했으면 소멸하기 전에 finish()를 불러야 함
     // 시작과 종료는 메인 스레드에서만 호출
@@ -31,4 +31,4 @@ namespace tcpengine
         std::optional<WorkGuard> m_workGuard;
         std::thread m_thread;
     };
-} // namespace tcpengine
+} // namespace realtimenet

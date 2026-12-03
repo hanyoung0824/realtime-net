@@ -2,7 +2,7 @@
 
 #include "ChatState.hpp"
 #include "ServerToClient.hpp"
-#include "tcpengine/client/Client.hpp"
+#include "realtimenet/client/Client.hpp"
 
 #include <deque>
 #include <mutex>
@@ -12,10 +12,10 @@
 
 // 훅과 패킷 핸들러는 메인 스레드에서 실행
 // 콘솔 입력은 입력 스레드가 받아 두고 onUpdate()에서 처리
-class ChatClient : public tcpengine::Client
+class ChatClient : public realtimenet::Client
 {
 public:
-    explicit ChatClient(const tcpengine::ClientSettings &settings);
+    explicit ChatClient(const realtimenet::ClientSettings &settings);
 
     ~ChatClient() override;
 
@@ -24,7 +24,7 @@ protected:
 
     void onConnected() override;
 
-    void onDisconnected(const tcpengine::DisconnectInfo &info) override;
+    void onDisconnected(const realtimenet::DisconnectInfo &info) override;
 
     void onSessionResumed() override;
 

@@ -10,7 +10,7 @@
 #include <span>
 #include <utility>
 
-namespace tcpengine
+namespace realtimenet
 {
     // 클라이언트는 통계를 보고하지 않으므로 하트비트 통계는 쌓기만 함
     ServerConnection::ServerConnection(const boost::asio::any_io_executor &executor,
@@ -85,4 +85,4 @@ namespace tcpengine
         m_disconnectReason = reason;
         return true;
     }
-} // namespace tcpengine
+} // namespace realtimenet

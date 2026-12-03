@@ -5,9 +5,9 @@
 #include "HeartbeatChecker.hpp"
 #include "NetworkStats.hpp"
 #include "ServerTransport.hpp"
-#include "tcpengine/network/DisconnectReason.hpp"
-#include "tcpengine/network/packet/PacketReader.hpp"
-#include "tcpengine/server/ServerSettings.hpp"
+#include "realtimenet/network/DisconnectReason.hpp"
+#include "realtimenet/network/packet/PacketReader.hpp"
+#include "realtimenet/server/ServerSettings.hpp"
 
 #include <boost/asio/any_io_executor.hpp>
 
@@ -15,7 +15,7 @@
 #include <functional>
 #include <memory>
 
-namespace tcpengine
+namespace realtimenet
 {
     // 연결 하나가 접속 → 핸드셰이크 → 로그인까지 가는 동안과 그 뒤 살아 있는 동안을 맡음
     // 세션은 모르고 로그인했다는 신호만 받음. 네트워크 스레드에서만 사용
@@ -60,4 +60,4 @@ namespace tcpengine
         const HeartbeatSettings m_heartbeatSettings;
         std::unique_ptr<ServerTransport> m_transport;
     };
-} // namespace tcpengine
+} // namespace realtimenet

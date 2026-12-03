@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.25)
-project(tcp_engine LANGUAGES CXX)
+project(realtime_net LANGUAGES CXX)
 
 find_package(boost_asio CONFIG REQUIRED)
 find_package(boost_beast CONFIG REQUIRED)
@@ -8,11 +8,11 @@ find_package(spdlog CONFIG REQUIRED)
 find_package(Threads REQUIRED)
 
 # 층 구조: utility, packet ← network ← server, client
-# 공개 헤더는 include/tcpengine/<층>/에 두고 "tcpengine/<층>/이름.hpp"로 include
+# 공개 헤더는 include/realtimenet/<층>/에 두고 "realtimenet/<층>/이름.hpp"로 include
 # src/<층>/은 엔진 안에서만 씀. 다른 층의 내부 헤더가 필요하면 *_internal 타깃을 링크
-# 응용은 protocol이 tcp::packet, 서버가 tcp::server, 클라이언트가 tcp::client만 링크
+# 응용은 protocol이 realtimenet::packet, 서버가 realtimenet::server, 클라이언트가 tcp::client만 링크
 
-set(INCLUDE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/include/tcpengine)
+set(INCLUDE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/include/realtimenet)
 set(SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/src)
 
 # 빌드 속도용. 각 파일은 쓰는 헤더를 직접 include함
@@ -34,7 +34,7 @@ set(PCH_HEADERS
 	<vector>
 )
 
-function(tcp_engine_add_layer target layer)
+function(realtime_net_add_layer target layer)
 	add_library(${target} STATIC ${ARGN})
 	target_include_directories(${target}
 		PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include
@@ -46,13 +46,13 @@ function(tcp_engine_add_layer target layer)
 	endif()
 endfunction()
 
-function(tcp_engine_add_internal_headers target layer)
+function(realtime_net_add_internal_headers target layer)
 	add_library(${target} INTERFACE)
 	target_include_directories(${target} INTERFACE ${SOURCE_DIR}/${layer})
 endfunction()
 
 # utility
-tcp_engine_add_layer(tcp_engine_utility utility
+realtime_net_add_layer(realtime_net_utility utility
 	${INCLUDE_DIR}/utility/JsonConfig.hpp
 	${INCLUDE_DIR}/utility/Log.hpp
 	${INCLUDE_DIR}/utility/LogSettings.hpp
@@ -66,16 +66,16 @@ tcp_engine_add_layer(tcp_engine_utility utility
 	${SOURCE_DIR}/utility/SettingsReader.cpp
 	${SOURCE_DIR}/utility/TokenBucket.cpp
 )
-add_library(tcp::utility ALIAS tcp_engine_utility)
+add_library(realtimenet::utility ALIAS realtime_net_utility)
 # spdlog는 로거 구현에만 쓰고 공개 헤더에는 드러내지 않음
-target_link_libraries(tcp_engine_utility
+target_link_libraries(realtime_net_utility
 	PUBLIC nlohmann_json::nlohmann_json Threads::Threads
 	PRIVATE spdlog::spdlog
 )
-tcp_engine_add_internal_headers(tcp_engine_utility_internal utility)
+realtime_net_add_internal_headers(realtime_net_utility_internal utility)
 
 # packet (응용 protocol이 연결 등을 몰라도 되도록 network와 별도 타깃)
-tcp_engine_add_layer(tcp_engine_packet network/packet
+realtime_net_add_layer(realtime_net_packet network/packet
 	${INCLUDE_DIR}/network/packet/Packet.hpp
 	${INCLUDE_DIR}/network/packet/PacketReader.hpp
 	${INCLUDE_DIR}/network/packet/PacketWriter.hpp
@@ -83,10 +83,10 @@ tcp_engine_add_layer(tcp_engine_packet network/packet
 	${SOURCE_DIR}/network/packet/PacketReader.cpp
 	${SOURCE_DIR}/network/packet/PacketWriter.cpp
 )
-add_library(tcp::packet ALIAS tcp_engine_packet)
+add_library(realtimenet::packet ALIAS realtime_net_packet)
 
 # network
-tcp_engine_add_layer(tcp_engine_network network
+realtime_net_add_layer(realtime_net_network network
 	${INCLUDE_DIR}/network/HeartbeatSettings.hpp
 	${INCLUDE_DIR}/network/PacketDispatcher.hpp
 	${INCLUDE_DIR}/network/TransportType.hpp
@@ -109,19 +109,19 @@ tcp_engine_add_layer(tcp_engine_network network
 	${SOURCE_DIR}/network/TcpStream.hpp
 	${SOURCE_DIR}/network/WebSocketStream.hpp
 )
-add_library(tcp::network ALIAS tcp_engine_network)
-target_link_libraries(tcp_engine_network
-	PUBLIC tcp::packet tcp::utility Boost::asio Boost::beast Threads::Threads
-	PRIVATE tcp_engine_utility_internal
+add_library(realtimenet::network ALIAS realtime_net_network)
+target_link_libraries(realtime_net_network
+	PUBLIC realtimenet::packet realtimenet::utility Boost::asio Boost::beast Threads::Threads
+	PRIVATE realtime_net_utility_internal
 )
 if(WIN32)
-	target_compile_definitions(tcp_engine_network PUBLIC _WIN32_WINNT=0x0A00)
+	target_compile_definitions(realtime_net_network PUBLIC _WIN32_WINNT=0x0A00)
 endif()
-target_precompile_headers(tcp_engine_network PRIVATE ${PCH_HEADERS})
-tcp_engine_add_internal_headers(tcp_engine_network_internal network)
+target_precompile_headers(realtime_net_network PRIVATE ${PCH_HEADERS})
+realtime_net_add_internal_headers(realtime_net_network_internal network)
 
 # server
-tcp_engine_add_layer(tcp_engine_server server
+realtime_net_add_layer(realtime_net_server server
 	${INCLUDE_DIR}/server/Server.hpp
 	${INCLUDE_DIR}/server/ServerSettings.hpp
 	${INCLUDE_DIR}/server/Session.hpp
@@ -149,15 +149,15 @@ tcp_engine_add_layer(tcp_engine_server server
 	${SOURCE_DIR}/server/ConnectionGuard.hpp
 	${SOURCE_DIR}/server/ConnectionGuard.cpp
 )
-add_library(tcp::server ALIAS tcp_engine_server)
-target_link_libraries(tcp_engine_server
-	PUBLIC tcp::network
-	PRIVATE tcp_engine_network_internal tcp_engine_utility_internal
+add_library(realtimenet::server ALIAS realtime_net_server)
+target_link_libraries(realtime_net_server
+	PUBLIC realtimenet::network
+	PRIVATE realtime_net_network_internal realtime_net_utility_internal
 )
-target_precompile_headers(tcp_engine_server PRIVATE ${PCH_HEADERS})
+target_precompile_headers(realtime_net_server PRIVATE ${PCH_HEADERS})
 
 # client
-tcp_engine_add_layer(tcp_engine_client client
+realtime_net_add_layer(realtime_net_client client
 	${INCLUDE_DIR}/client/Client.hpp
 	${INCLUDE_DIR}/client/ClientSettings.hpp
 	${SOURCE_DIR}/client/Client.cpp
@@ -178,12 +178,12 @@ tcp_engine_add_layer(tcp_engine_client client
 	${SOURCE_DIR}/client/ServerConnection.hpp
 	${SOURCE_DIR}/client/ServerConnection.cpp
 )
-add_library(tcp::client ALIAS tcp_engine_client)
-target_link_libraries(tcp_engine_client
-	PUBLIC tcp::network
-	PRIVATE tcp_engine_network_internal tcp_engine_utility_internal
+add_library(realtimenet::client ALIAS realtime_net_client)
+target_link_libraries(realtime_net_client
+	PUBLIC realtimenet::network
+	PRIVATE realtime_net_network_internal realtime_net_utility_internal
 )
-target_precompile_headers(tcp_engine_client PRIVATE ${PCH_HEADERS})
+target_precompile_headers(realtime_net_client PRIVATE ${PCH_HEADERS})
 
 # 예제와 서버 시나리오 테스트. 이 저장소를 직접 빌드할 때만 기본으로 켜고, add_subdirectory()로 가져가면 끔
 option(REALTIME_NET_BUILD_EXAMPLES "Build the chat example (server, client, loadtest)" ${PROJECT_IS_TOP_LEVEL})

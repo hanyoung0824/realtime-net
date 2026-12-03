@@ -1,4 +1,4 @@
-#include "tcpengine/utility/LogSettings.hpp"
+#include "realtimenet/utility/LogSettings.hpp"
 
 #include "SettingsReader.hpp"
 
@@ -9,7 +9,7 @@
 #include <stdexcept>
 #include <string>
 
-namespace tcpengine
+namespace realtimenet
 {
     namespace
     {
@@ -124,4 +124,4 @@ namespace tcpengine
             throw std::runtime_error(std::string("invalid log settings: ") + e.what());
         }
     }
-} // namespace tcpengine
+} // namespace realtimenet

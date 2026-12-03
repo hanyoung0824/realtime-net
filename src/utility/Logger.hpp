@@ -1,12 +1,12 @@
 #pragma once
 
-#include "tcpengine/utility/Log.hpp"
-#include "tcpengine/utility/LogSettings.hpp"
+#include "realtimenet/utility/Log.hpp"
+#include "realtimenet/utility/LogSettings.hpp"
 
 #include <memory>
 #include <string>
 
-namespace tcpengine
+namespace realtimenet
 {
     enum class LogSource
     {
@@ -73,4 +73,4 @@ namespace tcpengine
     private:
         bool m_started;
     };
-} // namespace tcpengine
+} // namespace realtimenet

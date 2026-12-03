@@ -1,14 +1,14 @@
 #pragma once
 
-#include "tcpengine/network/packet/PacketReader.hpp"
-#include "tcpengine/network/packet/PacketWriter.hpp"
+#include "realtimenet/network/packet/PacketReader.hpp"
+#include "realtimenet/network/packet/PacketWriter.hpp"
 
 #include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <vector>
 
-namespace tcpengine
+namespace realtimenet
 {
     // 헤더를 포함한 패킷 최대 크기
     constexpr std::size_t maxPacketSize = 4096;
@@ -41,7 +41,7 @@ namespace tcpengine
     };
 
     // 응용 패킷은 이걸 상속. Id는 정수 또는 정수 기반 enum
-    // 예: class Chat : public tcpengine::Packet<PacketId::Chat>
+    // 예: class Chat : public realtimenet::Packet<PacketId::Chat>
     template <auto Id> class Packet : public PacketBase
     {
     public:
@@ -53,4 +53,4 @@ namespace tcpengine
             return id;
         }
     };
-} // namespace tcpengine
+} // namespace realtimenet

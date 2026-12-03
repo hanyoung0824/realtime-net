@@ -6,7 +6,7 @@
 #include <string>
 #include <utility>
 
-namespace tcpengine
+namespace realtimenet
 {
     // 연결 객체와 전송 계층이 프로토콜별 소켓을 다루는 방법. 같은 형태로 WebSocketStream이 있음
     // StreamConnection, ConnectionRegistry, StreamServerTransport, StreamClientTransport의 템플릿 인자로 씀
@@ -76,4 +76,4 @@ namespace tcpengine
             return ec == boost::asio::error::eof;
         }
     };
-} // namespace tcpengine
+} // namespace realtimenet

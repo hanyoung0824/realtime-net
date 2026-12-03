@@ -1,7 +1,7 @@
 #pragma once
 
-#include "tcpengine/network/TransportType.hpp"
-#include "tcpengine/utility/LogSettings.hpp"
+#include "realtimenet/network/TransportType.hpp"
+#include "realtimenet/utility/LogSettings.hpp"
 
 #include <nlohmann/json_fwd.hpp>
 
@@ -9,7 +9,7 @@
 #include <filesystem>
 #include <string>
 
-namespace tcpengine
+namespace realtimenet
 {
     // Client 생성자에 넘기는 엔진 설정. 응용은 getSettings()로 읽을 수 있음
     // 하트비트는 서버가 접속 직후 알려 주는 값을 씀
@@ -38,4 +38,4 @@ namespace tcpengine
         // 응용 설정이 없을 때 파일을 읽어 바로 만듦. 실패하면 "경로: 이유"를 담은 std::runtime_error
         static ClientSettings fromFile(const std::filesystem::path &path);
     };
-} // namespace tcpengine
+} // namespace realtimenet

@@ -2,7 +2,7 @@
 
 #include <chrono>
 
-namespace tcpengine
+namespace realtimenet
 {
     // 다음 재접속 시각을 계산함. startNext()를 부를 때마다 간격이 1, 2, 4초…로 maxDelay까지 늘어남
     class ReconnectTimer
@@ -26,4 +26,4 @@ namespace tcpengine
         int m_attempt = 0;
         std::chrono::steady_clock::time_point m_dueTime;
     };
-} // namespace tcpengine
+} // namespace realtimenet

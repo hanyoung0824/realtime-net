@@ -3,7 +3,7 @@
 #include <optional>
 #include <string_view>
 
-namespace tcpengine
+namespace realtimenet
 {
     // 연결에 쓸 프로토콜. 구현이 추가되면 여기에 늘어남
     enum class TransportType
@@ -31,4 +31,4 @@ namespace tcpengine
 
         return std::nullopt;
     }
-} // namespace tcpengine
+} // namespace realtimenet

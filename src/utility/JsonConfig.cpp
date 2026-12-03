@@ -1,9 +1,9 @@
-#include "tcpengine/utility/JsonConfig.hpp"
+#include "realtimenet/utility/JsonConfig.hpp"
 
 #include <fstream>
 #include <stdexcept>
 
-namespace tcpengine
+namespace realtimenet
 {
     nlohmann::json loadJsonFile(const std::filesystem::path &path)
     {
@@ -32,4 +32,4 @@ namespace tcpengine
 
         return json;
     }
-} // namespace tcpengine
+} // namespace realtimenet

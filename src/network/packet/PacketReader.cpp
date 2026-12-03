@@ -1,6 +1,6 @@
-#include "tcpengine/network/packet/PacketReader.hpp"
+#include "realtimenet/network/packet/PacketReader.hpp"
 
-namespace tcpengine
+namespace realtimenet
 {
     PacketReader::PacketReader(std::span<const std::uint8_t> data) : m_data(data) {}
 
@@ -30,4 +30,4 @@ namespace tcpengine
         m_position += length;
         return true;
     }
-} // namespace tcpengine
+} // namespace realtimenet

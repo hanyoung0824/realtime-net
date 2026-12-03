@@ -1,4 +1,4 @@
-#include "tcpengine/server/Server.hpp"
+#include "realtimenet/server/Server.hpp"
 
 #include "ConnectionEvents.hpp"
 #include "ConnectionManager.hpp"
@@ -18,7 +18,7 @@
 #include <span>
 #include <string>
 
-namespace tcpengine
+namespace realtimenet
 {
     Server::Server(const ServerSettings &settings, std::uint16_t protocolVersion)
         : m_ioContext(std::make_unique<boost::asio::io_context>()), m_packetRouter(std::make_unique<PacketRouter>()),
@@ -310,4 +310,4 @@ namespace tcpengine
         m_sessionManager->logout(*connection);
         return true;
     }
-} // namespace tcpengine
+} // namespace realtimenet

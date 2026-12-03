@@ -1,6 +1,6 @@
 #pragma once
 
-#include "tcpengine/network/Connection.hpp"
+#include "realtimenet/network/Connection.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -11,7 +11,7 @@
 #include <stdexcept>
 #include <utility>
 
-namespace tcpengine
+namespace realtimenet
 {
     // Transport가 연결 이벤트를 Server/Client에 알리는 통로. 프로토콜과 무관함
     // 모든 연결이 공유하므로 shared_ptr<const ConnectionEvents>로 넘김
@@ -39,4 +39,4 @@ namespace tcpengine
         const ReceiveHandler onReceive;
         const ConnectionCallback onDisconnected;
     };
-} // namespace tcpengine
+} // namespace realtimenet

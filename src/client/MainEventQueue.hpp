@@ -6,7 +6,7 @@
 #include <functional>
 #include <mutex>
 
-namespace tcpengine
+namespace realtimenet
 {
     // 다른 스레드가 넘긴 일을 모아 두었다가 메인 스레드에서 순서대로 실행함
     class MainEventQueue
@@ -31,4 +31,4 @@ namespace tcpengine
         std::deque<std::function<void()>> m_events;
         bool m_wakeRequested = false;
     };
-} // namespace tcpengine
+} // namespace realtimenet

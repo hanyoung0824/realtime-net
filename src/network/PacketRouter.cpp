@@ -5,7 +5,7 @@
 
 #include <exception>
 
-namespace tcpengine
+namespace realtimenet
 {
     bool PacketRouter::addDispatcher(std::uint16_t id, detail::PacketDispatcher dispatcher)
     {
@@ -159,4 +159,4 @@ namespace tcpengine
         const auto it = m_controlHandlers.find(type);
         return it != m_controlHandlers.end() && it->second(connection, body);
     }
-} // namespace tcpengine
+} // namespace realtimenet

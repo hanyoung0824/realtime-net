@@ -5,7 +5,7 @@
 #include <span>
 #include <string>
 
-namespace tcpengine
+namespace realtimenet
 {
     class PacketReader
     {
@@ -30,4 +30,4 @@ namespace tcpengine
         std::span<const std::uint8_t> m_data;
         std::size_t m_position = 0;
     };
-} // namespace tcpengine
+} // namespace realtimenet

@@ -1,8 +1,8 @@
 #pragma once
 
 #include "NetworkStats.hpp"
-#include "tcpengine/network/Connection.hpp"
-#include "tcpengine/network/HeartbeatSettings.hpp"
+#include "realtimenet/network/Connection.hpp"
+#include "realtimenet/network/HeartbeatSettings.hpp"
 
 #include <boost/asio.hpp>
 
@@ -10,7 +10,7 @@
 #include <memory>
 #include <unordered_map>
 
-namespace tcpengine
+namespace realtimenet
 {
     // 연결마다 하트비트를 돌림. Connection 인터페이스만 쓰므로 프로토콜과 무관함
     // 네트워크 스레드에서만 사용
@@ -55,4 +55,4 @@ namespace tcpengine
         const std::shared_ptr<NetworkStats> m_stats;
         std::unordered_map<Connection::ConnectionId, std::unique_ptr<Entry>> m_entries;
     };
-} // namespace tcpengine
+} // namespace realtimenet

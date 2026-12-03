@@ -3,7 +3,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace tcpengine
+namespace realtimenet
 {
     //   | size (2바이트) | id (2바이트) | body (size - 4 바이트) |
     // size는 헤더를 포함한 전체 길이, 모든 정수는 little-endian
@@ -31,4 +31,4 @@ namespace tcpengine
 
     // 재접속 토큰 길이 (16바이트를 16진수 문자열로)
     constexpr std::size_t sessionTokenLength = 32;
-} // namespace tcpengine
+} // namespace realtimenet

@@ -1,7 +1,7 @@
 #pragma once
 
-#include "tcpengine/network/Connection.hpp"
-#include "tcpengine/server/Session.hpp"
+#include "realtimenet/network/Connection.hpp"
+#include "realtimenet/server/Session.hpp"
 
 #include <boost/asio.hpp>
 
@@ -12,7 +12,7 @@
 #include <string>
 #include <unordered_map>
 
-namespace tcpengine
+namespace realtimenet
 {
     // 세션 생성, 연결 분리와 재부착, 만료를 관리함. 네트워크 스레드에서만 사용
     class SessionManager
@@ -105,4 +105,4 @@ namespace tcpengine
         Session::SessionId m_nextId = 1;
         bool m_stopped = false;
     };
-} // namespace tcpengine
+} // namespace realtimenet

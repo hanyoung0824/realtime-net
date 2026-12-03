@@ -8,7 +8,7 @@
 #include <string>
 #include <utility>
 
-namespace tcpengine
+namespace realtimenet
 {
     // 평문 WebSocket(ws://). TcpStream과 같은 형태
     // 패킷 형식은 TCP와 같고, 보낼 패킷 묶음을 바이너리 메시지 하나에 담음. 받는 쪽은 메시지 경계를 보지 않고 바이트를
@@ -41,7 +41,7 @@ namespace tcpengine
             boost::beast::get_lowest_layer(socket).expires_after(timeout);
             socket.set_option(
                 boost::beast::websocket::stream_base::decorator([](boost::beast::websocket::response_type &response) {
-                    response.set(boost::beast::http::field::server, "tcp-engine");
+                    response.set(boost::beast::http::field::server, "realtime-net");
                 }));
             socket.async_accept(
                 [&socket, handler = std::forward<Handler>(handler)](const boost::system::error_code &ec) mutable {
@@ -56,7 +56,7 @@ namespace tcpengine
         {
             socket.set_option(
                 boost::beast::websocket::stream_base::decorator([](boost::beast::websocket::request_type &request) {
-                    request.set(boost::beast::http::field::user_agent, "tcp-engine");
+                    request.set(boost::beast::http::field::user_agent, "realtime-net");
                 }));
             socket.async_handshake(host + ':' + std::to_string(port), "/", std::forward<Handler>(handler));
         }
@@ -88,4 +88,4 @@ namespace tcpengine
             return ec == boost::beast::websocket::error::closed || ec == boost::asio::error::eof;
         }
     };
-} // namespace tcpengine
+} // namespace realtimenet

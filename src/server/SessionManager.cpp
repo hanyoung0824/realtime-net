@@ -10,7 +10,7 @@
 #include <sstream>
 #include <vector>
 
-namespace tcpengine
+namespace realtimenet
 {
     namespace
     {
@@ -351,4 +351,4 @@ namespace tcpengine
             m_callbacks.onEnded(keep, reason);
         }
     }
-} // namespace tcpengine
+} // namespace realtimenet

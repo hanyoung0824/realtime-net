@@ -23,7 +23,7 @@
 #include <utility>
 #include <vector>
 
-namespace tcpengine
+namespace realtimenet
 {
     namespace
     {
@@ -285,4 +285,4 @@ namespace tcpengine
     {
         Logger::instance().write(LogSource::Engine, level, std::move(message));
     }
-} // namespace tcpengine
+} // namespace realtimenet

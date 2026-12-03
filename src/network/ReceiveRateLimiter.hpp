@@ -1,11 +1,11 @@
 #pragma once
 
-#include "tcpengine/network/Connection.hpp"
-#include "tcpengine/utility/TokenBucket.hpp"
+#include "realtimenet/network/Connection.hpp"
+#include "realtimenet/utility/TokenBucket.hpp"
 
 #include <unordered_map>
 
-namespace tcpengine
+namespace realtimenet
 {
     // 연결마다 받는 패킷 수를 토큰 버킷으로 제한함. 1초 분량까지는 몰아서 받아도 됨
     // 패킷 종류와 상관없이 비정상적인 양만 막으므로 정상 사용자가 걸리지 않을 만큼 넉넉하게 정함
@@ -29,4 +29,4 @@ namespace tcpengine
         const double m_packetsPerSecond;
         std::unordered_map<Connection::ConnectionId, TokenBucket> m_buckets;
     };
-} // namespace tcpengine
+} // namespace realtimenet

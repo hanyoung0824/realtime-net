@@ -1,10 +1,10 @@
 #pragma once
 
 #include "PacketHeader.hpp"
-#include "tcpengine/network/Connection.hpp"
-#include "tcpengine/network/DisconnectReason.hpp"
-#include "tcpengine/network/HeartbeatSettings.hpp"
-#include "tcpengine/network/packet/PacketReader.hpp"
+#include "realtimenet/network/Connection.hpp"
+#include "realtimenet/network/DisconnectReason.hpp"
+#include "realtimenet/network/HeartbeatSettings.hpp"
+#include "realtimenet/network/packet/PacketReader.hpp"
 
 #include <cstdint>
 #include <memory>
@@ -13,7 +13,7 @@
 
 // 엔진 제어 패킷(id 0)을 만들고 본문을 읽음. 상태가 없어 어디서나 부름
 // read*는 ControlType 다음부터 읽으며, 형식이나 값이 틀리면 nullopt
-namespace tcpengine::control
+namespace realtimenet::control
 {
     // 서버가 접속 직후 클라이언트에 한 번 보내는 정보
     struct ServerHello
@@ -48,4 +48,4 @@ namespace tcpengine::control
     std::shared_ptr<const Connection::Buffer> disconnect(DisconnectReason reason);
 
     std::optional<DisconnectReason> readDisconnect(PacketReader &body);
-} // namespace tcpengine::control
+} // namespace realtimenet::control

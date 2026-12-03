@@ -11,7 +11,7 @@ struct ChatLimitSettings
     double perSeconds{};
 };
 
-// 채팅 서버 전용 설정. 엔진 설정(tcpengine::ServerSettings)과 따로 둠
+// 채팅 서버 전용 설정. 엔진 설정(realtimenet::ServerSettings)과 따로 둠
 struct ChatServerSettings
 {
     // 입장, 퇴장 알림에 쓰는 보낸 사람 이름

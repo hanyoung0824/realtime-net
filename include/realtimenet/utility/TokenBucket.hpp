@@ -2,7 +2,7 @@
 
 #include <chrono>
 
-namespace tcpengine
+namespace realtimenet
 {
     // 초당 rate개씩 채워지고 capacity개까지 모이는 토큰. 몰아서 쓰는 것은 capacity만큼 허용하고 계속 빠른 것만 막음
     // 타이머 없이 꺼낼 때 지난 시간만큼 채움. 스레드 안전하지 않음
@@ -24,4 +24,4 @@ namespace tcpengine
         double m_tokens;
         std::chrono::steady_clock::time_point m_lastRefill;
     };
-} // namespace tcpengine
+} // namespace realtimenet

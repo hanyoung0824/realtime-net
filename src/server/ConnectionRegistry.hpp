@@ -12,7 +12,7 @@
 #include <memory>
 #include <unordered_map>
 
-namespace tcpengine
+namespace realtimenet
 {
     // 연결 객체의 목록과 수명을 관리함. 핸드셰이크를 마친 소켓으로 연결을 만들고, 닫히면 목록에서 빼고, 서버 종료 때
     // 모두 닫음. Stream은 TcpStream이나 WebSocketStream
@@ -66,4 +66,4 @@ namespace tcpengine
         std::unordered_map<Connection::ConnectionId, std::shared_ptr<StreamConnection<Stream>>> m_connections;
         Connection::ConnectionId m_nextId = 1;
     };
-} // namespace tcpengine
+} // namespace realtimenet

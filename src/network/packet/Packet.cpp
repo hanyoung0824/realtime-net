@@ -1,8 +1,8 @@
-#include "tcpengine/network/packet/Packet.hpp"
+#include "realtimenet/network/packet/Packet.hpp"
 
 #include <optional>
 
-namespace tcpengine
+namespace realtimenet
 {
     std::shared_ptr<const PacketBuffer> PacketBase::serialize() const
     {
@@ -18,4 +18,4 @@ namespace tcpengine
 
         return std::make_shared<const PacketBuffer>(std::move(*buffer));
     }
-} // namespace tcpengine
+} // namespace realtimenet

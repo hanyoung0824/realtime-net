@@ -1,12 +1,12 @@
 #include "ControlPackets.hpp"
 
-#include "tcpengine/network/packet/PacketWriter.hpp"
+#include "realtimenet/network/packet/PacketWriter.hpp"
 
 #include <chrono>
 #include <limits>
 #include <stdexcept>
 
-namespace tcpengine::control
+namespace realtimenet::control
 {
     std::shared_ptr<const Connection::Buffer> make(ControlType type)
     {
@@ -117,4 +117,4 @@ namespace tcpengine::control
 
         return static_cast<DisconnectReason>(reason);
     }
-} // namespace tcpengine::control
+} // namespace realtimenet::control

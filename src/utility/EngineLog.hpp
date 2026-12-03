@@ -1,12 +1,12 @@
 #pragma once
 
-#include "tcpengine/utility/Log.hpp"
+#include "realtimenet/utility/Log.hpp"
 
 #include <string>
 
 // 엔진 코드가 로그를 남길 때 씀. 응용의 Log.hpp와 같은 모양이며 engine 로거로 감
 // 로그 시스템을 시작하거나 flush하는 것은 Logger.hpp
-namespace tcpengine
+namespace realtimenet
 {
     bool isEngineLogEnabled(LogLevel level);
 
@@ -40,4 +40,4 @@ namespace tcpengine
     {
         engineLog(LogLevel::Error, args...);
     }
-} // namespace tcpengine
+} // namespace realtimenet

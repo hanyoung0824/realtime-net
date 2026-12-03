@@ -1,14 +1,14 @@
 #pragma once
 
 #include "ConnectionEvents.hpp"
-#include "tcpengine/network/Connection.hpp"
+#include "realtimenet/network/Connection.hpp"
 
 #include <chrono>
 #include <functional>
 #include <memory>
 #include <string>
 
-namespace tcpengine
+namespace realtimenet
 {
     // 서버 접속과 송수신을 맡는 전송 계층. 프로토콜마다 구현을 둠
     // 이벤트 루프와 네트워크 스레드는 Client가 소유하고 executor로 넘겨줌
@@ -31,4 +31,4 @@ namespace tcpengine
         // 지금 연결을 정상 종료하고, 접속 중이면 취소해 실패로 알림. 어느 스레드에서든 호출 가능
         virtual void close() = 0;
     };
-} // namespace tcpengine
+} // namespace realtimenet

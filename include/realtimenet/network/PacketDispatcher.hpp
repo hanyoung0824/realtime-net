@@ -1,14 +1,14 @@
 #pragma once
 
-#include "tcpengine/network/Connection.hpp"
-#include "tcpengine/network/packet/Packet.hpp"
-#include "tcpengine/network/packet/PacketReader.hpp"
+#include "realtimenet/network/Connection.hpp"
+#include "realtimenet/network/packet/Packet.hpp"
+#include "realtimenet/network/packet/PacketReader.hpp"
 
 #include <functional>
 #include <memory>
 #include <type_traits>
 
-namespace tcpengine::detail
+namespace realtimenet::detail
 {
     // 본문을 읽고 검사를 통과하면 핸들러를 호출. 형식이나 값이 잘못되면 false
     // Target은 핸들러가 받는 대상 (Connection 또는 서버의 Session)
@@ -42,4 +42,4 @@ namespace tcpengine::detail
             return true;
         };
     }
-} // namespace tcpengine::detail
+} // namespace realtimenet::detail

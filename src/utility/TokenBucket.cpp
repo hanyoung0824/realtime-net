@@ -1,8 +1,8 @@
-#include "tcpengine/utility/TokenBucket.hpp"
+#include "realtimenet/utility/TokenBucket.hpp"
 
 #include <algorithm>
 
-namespace tcpengine
+namespace realtimenet
 {
     TokenBucket::TokenBucket(double rate, double capacity)
         : m_rate(rate), m_capacity(capacity), m_tokens(capacity), m_lastRefill(std::chrono::steady_clock::now())
@@ -29,4 +29,4 @@ namespace tcpengine
         m_lastRefill = now;
         m_tokens = std::min(m_capacity, m_tokens + elapsed.count() * m_rate);
     }
-} // namespace tcpengine
+} // namespace realtimenet

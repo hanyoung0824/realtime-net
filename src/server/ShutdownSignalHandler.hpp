@@ -4,7 +4,7 @@
 
 #include <functional>
 
-namespace tcpengine
+namespace realtimenet
 {
     // SIGINT, SIGTERM을 받을 때마다 알림. 첫 번째는 onShutdown(정상 종료), 그다음은 onForce(기다리지 않고 종료)
     // 네트워크 스레드에서 사용
@@ -26,4 +26,4 @@ namespace tcpengine
         const std::function<void()> m_onForce;
         bool m_received = false;
     };
-} // namespace tcpengine
+} // namespace realtimenet

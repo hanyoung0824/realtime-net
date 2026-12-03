@@ -1,13 +1,13 @@
 #pragma once
 
-#include "tcpengine/network/packet/Packet.hpp"
+#include "realtimenet/network/packet/Packet.hpp"
 
 #include <cstdint>
 #include <memory>
 #include <string>
 #include <utility>
 
-namespace tcpengine
+namespace realtimenet
 {
     // isClosed()를 뺀 모든 함수는 네트워크 스레드(io_context.run() 스레드)에서만 호출
     class Connection
@@ -58,4 +58,4 @@ namespace tcpengine
     protected:
         Connection() = default;
     };
-} // namespace tcpengine
+} // namespace realtimenet

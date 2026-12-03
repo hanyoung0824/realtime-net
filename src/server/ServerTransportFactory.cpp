@@ -4,7 +4,7 @@
 #include "TcpStream.hpp"
 #include "WebSocketStream.hpp"
 
-namespace tcpengine
+namespace realtimenet
 {
     std::unique_ptr<ServerTransport> makeServerTransport(boost::asio::any_io_executor executor,
                                                          const ServerSettings &settings,
@@ -27,4 +27,4 @@ namespace tcpengine
 
         return nullptr;
     }
-} // namespace tcpengine
+} // namespace realtimenet

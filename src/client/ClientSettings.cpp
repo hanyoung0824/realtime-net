@@ -1,7 +1,7 @@
-#include "tcpengine/client/ClientSettings.hpp"
+#include "realtimenet/client/ClientSettings.hpp"
 
 #include "SettingsReader.hpp"
-#include "tcpengine/utility/JsonConfig.hpp"
+#include "realtimenet/utility/JsonConfig.hpp"
 
 #include <nlohmann/json.hpp>
 
@@ -10,7 +10,7 @@
 #include <stdexcept>
 #include <string>
 
-namespace tcpengine
+namespace realtimenet
 {
     void ClientSettings::validate() const
     {
@@ -93,4 +93,4 @@ namespace tcpengine
             throw std::runtime_error(path.string() + ": " + e.what());
         }
     }
-} // namespace tcpengine
+} // namespace realtimenet

@@ -13,7 +13,7 @@
 namespace asio = boost::asio;
 using asio::ip::tcp;
 
-namespace tcpengine
+namespace realtimenet
 {
     namespace
     {
@@ -314,4 +314,4 @@ namespace tcpengine
 
     template class StreamConnection<TcpStream>;
     template class StreamConnection<WebSocketStream>;
-} // namespace tcpengine
+} // namespace realtimenet

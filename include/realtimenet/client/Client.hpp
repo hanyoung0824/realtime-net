@@ -1,10 +1,10 @@
 #pragma once
 
-#include "tcpengine/client/ClientSettings.hpp"
-#include "tcpengine/network/Connection.hpp"
-#include "tcpengine/network/DisconnectReason.hpp"
-#include "tcpengine/network/PacketDispatcher.hpp"
-#include "tcpengine/utility/Log.hpp"
+#include "realtimenet/client/ClientSettings.hpp"
+#include "realtimenet/network/Connection.hpp"
+#include "realtimenet/network/DisconnectReason.hpp"
+#include "realtimenet/network/PacketDispatcher.hpp"
+#include "realtimenet/utility/Log.hpp"
 
 #include <atomic>
 #include <chrono>
@@ -15,7 +15,7 @@
 #include <type_traits>
 #include <utility>
 
-namespace tcpengine
+namespace realtimenet
 {
     class ClientSession;
     class MainEventQueue;
@@ -184,4 +184,4 @@ namespace tcpengine
         // onConnected()를 부른 연결이 아직 있음. onDisconnected()와 짝을 맞춤
         bool m_connectionAnnounced = false;
     };
-} // namespace tcpengine
+} // namespace realtimenet

@@ -1,9 +1,9 @@
 #pragma once
 
 #include "PacketHeader.hpp"
-#include "tcpengine/network/Connection.hpp"
-#include "tcpengine/network/PacketDispatcher.hpp"
-#include "tcpengine/network/packet/PacketReader.hpp"
+#include "realtimenet/network/Connection.hpp"
+#include "realtimenet/network/PacketDispatcher.hpp"
+#include "realtimenet/network/packet/PacketReader.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -13,7 +13,7 @@
 #include <span>
 #include <unordered_map>
 
-namespace tcpengine
+namespace realtimenet
 {
     // 받은 바이트를 패킷으로 잘라 제어 패킷 핸들러나 응용 핸들러로 보냄. 제어 패킷 형식은 ControlPackets.hpp
     class PacketRouter
@@ -51,4 +51,4 @@ namespace tcpengine
         std::unordered_map<std::uint16_t, ControlHandler> m_controlHandlers;
         PacketFilter m_packetFilter;
     };
-} // namespace tcpengine
+} // namespace realtimenet

@@ -4,7 +4,7 @@
 
 #include <algorithm>
 
-namespace tcpengine
+namespace realtimenet
 {
     ReconnectTimer::ReconnectTimer(std::chrono::seconds maxDelay) : m_maxDelay(maxDelay) {}
 
@@ -37,4 +37,4 @@ namespace tcpengine
 
         return std::min(delay, m_maxDelay);
     }
-} // namespace tcpengine
+} // namespace realtimenet

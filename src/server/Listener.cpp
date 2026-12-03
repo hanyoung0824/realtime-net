@@ -7,7 +7,7 @@
 namespace asio = boost::asio;
 using asio::ip::tcp;
 
-namespace tcpengine
+namespace realtimenet
 {
     namespace
     {
@@ -119,4 +119,4 @@ namespace tcpengine
             startAccept();
         });
     }
-} // namespace tcpengine
+} // namespace realtimenet

@@ -1,13 +1,13 @@
 #pragma once
 
-#include "tcpengine/network/packet/Packet.hpp"
+#include "realtimenet/network/packet/Packet.hpp"
 
 #include <cstddef>
 #include <cstdint>
 
 enum class PacketId : std::uint16_t
 {
-    C2S_Chat = tcpengine::firstAppPacketId,
+    C2S_Chat = realtimenet::firstAppPacketId,
     S2C_ChatNotify,
     C2S_SetNickname,
     S2C_SetNicknameResult,

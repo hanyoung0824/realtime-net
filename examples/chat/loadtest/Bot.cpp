@@ -3,7 +3,7 @@
 #include "ClientToServer.hpp"
 #include "LoadTest.hpp"
 #include "ServerToClient.hpp"
-#include "tcpengine/network/packet/PacketWriter.hpp"
+#include "realtimenet/network/packet/PacketWriter.hpp"
 
 #include <algorithm>
 #include <charconv>
@@ -37,20 +37,20 @@ namespace
     }
 
     // 접속 직후 가장 먼저 보내는 버전 알림
-    std::shared_ptr<const tcpengine::PacketBuffer> makeClientHelloPacket()
+    std::shared_ptr<const realtimenet::PacketBuffer> makeClientHelloPacket()
     {
-        tcpengine::PacketWriter writer(controlPacketId);
+        realtimenet::PacketWriter writer(controlPacketId);
         writer.writeUInt16(clientHelloType);
         writer.writeUInt16(engineProtocolVersion);
         writer.writeUInt16(protocolVersion);
-        return std::make_shared<const tcpengine::PacketBuffer>(*writer.finish());
+        return std::make_shared<const realtimenet::PacketBuffer>(*writer.finish());
     }
 
-    std::shared_ptr<const tcpengine::PacketBuffer> makePingPacket()
+    std::shared_ptr<const realtimenet::PacketBuffer> makePingPacket()
     {
-        tcpengine::PacketWriter writer(controlPacketId);
+        realtimenet::PacketWriter writer(controlPacketId);
         writer.writeUInt16(pingType);
-        return std::make_shared<const tcpengine::PacketBuffer>(*writer.finish());
+        return std::make_shared<const realtimenet::PacketBuffer>(*writer.finish());
     }
 
     // 채팅 본문: "<번호> <보낸 시각(steady_clock 나노초)>"
@@ -136,7 +136,7 @@ void Bot::close()
     m_test.onBotClosed();
 }
 
-void Bot::send(std::shared_ptr<const tcpengine::PacketBuffer> data)
+void Bot::send(std::shared_ptr<const realtimenet::PacketBuffer> data)
 {
     if (m_state != State::Connected || !data)
     {
@@ -217,13 +217,13 @@ void Bot::onRead(const boost::system::error_code &ec, std::size_t length)
     while (received.size() - processed >= headerSize)
     {
         const std::span<const std::uint8_t> rest = received.subspan(processed);
-        tcpengine::PacketReader header(rest.first(headerSize));
+        realtimenet::PacketReader header(rest.first(headerSize));
         std::uint16_t size = 0;
         std::uint16_t id = 0;
         header.readUInt16(size);
         header.readUInt16(id);
 
-        if (size < headerSize || size > tcpengine::maxPacketSize)
+        if (size < headerSize || size > realtimenet::maxPacketSize)
         {
             fail("invalid packet size " + std::to_string(size));
             return;
@@ -234,7 +234,7 @@ void Bot::onRead(const boost::system::error_code &ec, std::size_t length)
             break;
         }
 
-        tcpengine::PacketReader body(rest.subspan(headerSize, size - headerSize));
+        realtimenet::PacketReader body(rest.subspan(headerSize, size - headerSize));
 
         if (!handlePacket(id, body))
         {
@@ -255,7 +255,7 @@ void Bot::onRead(const boost::system::error_code &ec, std::size_t length)
     startRead();
 }
 
-bool Bot::handlePacket(std::uint16_t id, tcpengine::PacketReader &body)
+bool Bot::handlePacket(std::uint16_t id, realtimenet::PacketReader &body)
 {
     if (id == controlPacketId)
     {
@@ -297,7 +297,7 @@ bool Bot::handlePacket(std::uint16_t id, tcpengine::PacketReader &body)
     return false;
 }
 
-bool Bot::handleControl(tcpengine::PacketReader &body)
+bool Bot::handleControl(realtimenet::PacketReader &body)
 {
     std::uint16_t type = 0;
 

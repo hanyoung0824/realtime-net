@@ -11,7 +11,7 @@
 #include <functional>
 #include <memory>
 
-namespace tcpengine
+namespace realtimenet
 {
     // TCP 접속을 받아 Stream의 핸드셰이크를 거친 뒤 연결로 만듦. Stream은 TcpStream이나 WebSocketStream
     template <typename Stream> class StreamServerTransport final : public ServerTransport
@@ -43,4 +43,4 @@ namespace tcpengine
 
     using TcpServerTransport = StreamServerTransport<TcpStream>;
     using WebSocketServerTransport = StreamServerTransport<WebSocketStream>;
-} // namespace tcpengine
+} // namespace realtimenet

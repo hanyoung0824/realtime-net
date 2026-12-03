@@ -6,7 +6,7 @@
 #include <stdexcept>
 #include <string>
 
-namespace tcpengine::config
+namespace realtimenet::config
 {
     unsigned short readPort(const nlohmann::json &json, const char *key)
     {
@@ -36,4 +36,4 @@ namespace tcpengine::config
     {
         return std::chrono::seconds(json.at(key).get<std::int64_t>());
     }
-} // namespace tcpengine::config
+} // namespace realtimenet::config

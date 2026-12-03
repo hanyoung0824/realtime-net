@@ -1,12 +1,12 @@
 #pragma once
 
-#include "tcpengine/network/Connection.hpp"
+#include "realtimenet/network/Connection.hpp"
 
 #include <cstddef>
 #include <functional>
 #include <memory>
 
-namespace tcpengine
+namespace realtimenet
 {
     // 접속 수락과 연결 관리를 맡는 전송 계층. 프로토콜마다 구현을 둠
     // 이벤트 루프는 Server가 소유하고 넘겨줌. 모든 함수는 네트워크 스레드에서 호출
@@ -27,4 +27,4 @@ namespace tcpengine
         virtual void closeAll(std::shared_ptr<const Connection::Buffer> farewell,
                               std::function<void()> onAllClosed) = 0;
     };
-} // namespace tcpengine
+} // namespace realtimenet

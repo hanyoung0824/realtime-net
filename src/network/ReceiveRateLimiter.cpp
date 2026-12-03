@@ -1,6 +1,6 @@
 #include "ReceiveRateLimiter.hpp"
 
-namespace tcpengine
+namespace realtimenet
 {
     ReceiveRateLimiter::ReceiveRateLimiter(double packetsPerSecond) : m_packetsPerSecond(packetsPerSecond) {}
 
@@ -25,4 +25,4 @@ namespace tcpengine
     {
         m_buckets.erase(connection.getId());
     }
-} // namespace tcpengine
+} // namespace realtimenet

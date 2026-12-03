@@ -1,6 +1,6 @@
 #pragma once
 
-#include "tcpengine/utility/Log.hpp"
+#include "realtimenet/utility/Log.hpp"
 
 #include <nlohmann/json_fwd.hpp>
 
@@ -8,7 +8,7 @@
 #include <filesystem>
 #include <optional>
 
-namespace tcpengine
+namespace realtimenet
 {
     struct ConsoleLogSettings
     {
@@ -48,4 +48,4 @@ namespace tcpengine
         // 실패하면 std::runtime_error (메시지에 경로 없음)
         static LogSettings fromJson(const nlohmann::json &file);
     };
-} // namespace tcpengine
+} // namespace realtimenet

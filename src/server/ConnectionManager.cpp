@@ -7,7 +7,7 @@
 #include <span>
 #include <utility>
 
-namespace tcpengine
+namespace realtimenet
 {
     ConnectionManager::ConnectionManager(boost::asio::any_io_executor executor, const ServerSettings &settings,
                                          std::uint16_t appProtocolVersion, std::shared_ptr<NetworkStats> stats,
@@ -99,4 +99,4 @@ namespace tcpengine
                 events->onDisconnected(connection);
             });
     }
-} // namespace tcpengine
+} // namespace realtimenet

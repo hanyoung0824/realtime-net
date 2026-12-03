@@ -1,8 +1,8 @@
 #pragma once
 
-#include "tcpengine/network/HeartbeatSettings.hpp"
-#include "tcpengine/network/TransportType.hpp"
-#include "tcpengine/utility/LogSettings.hpp"
+#include "realtimenet/network/HeartbeatSettings.hpp"
+#include "realtimenet/network/TransportType.hpp"
+#include "realtimenet/utility/LogSettings.hpp"
 
 #include <nlohmann/json_fwd.hpp>
 
@@ -10,7 +10,7 @@
 #include <cstddef>
 #include <filesystem>
 
-namespace tcpengine
+namespace realtimenet
 {
     struct SessionSettings
     {
@@ -51,4 +51,4 @@ namespace tcpengine
         // 응용 설정이 없을 때 파일을 읽어 바로 만듦. 실패하면 "경로: 이유"를 담은 std::runtime_error
         static ServerSettings fromFile(const std::filesystem::path &path);
     };
-} // namespace tcpengine
+} // namespace realtimenet

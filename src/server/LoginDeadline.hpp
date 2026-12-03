@@ -1,6 +1,6 @@
 #pragma once
 
-#include "tcpengine/network/Connection.hpp"
+#include "realtimenet/network/Connection.hpp"
 
 #include <boost/asio.hpp>
 
@@ -9,7 +9,7 @@
 #include <memory>
 #include <unordered_map>
 
-namespace tcpengine
+namespace realtimenet
 {
     // 접속한 뒤 timeout 안에 로그인(세션 시작이나 재접속)하지 않은 연결을 알림
     // 로그인하지 않은 연결이 하트비트만 보내며 자리를 차지하지 못하게 함. 네트워크 스레드에서만 사용
@@ -46,4 +46,4 @@ namespace tcpengine
         const TimeoutHandler m_onTimeout;
         std::unordered_map<Connection::ConnectionId, std::unique_ptr<Entry>> m_entries;
     };
-} // namespace tcpengine
+} // namespace realtimenet

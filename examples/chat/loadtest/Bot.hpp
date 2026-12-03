@@ -1,7 +1,7 @@
 #pragma once
 
-#include "tcpengine/network/packet/Packet.hpp"
-#include "tcpengine/network/packet/PacketReader.hpp"
+#include "realtimenet/network/packet/Packet.hpp"
+#include "realtimenet/network/packet/PacketReader.hpp"
 
 #include <boost/asio.hpp>
 
@@ -51,7 +51,7 @@ private:
         Closed,
     };
 
-    void send(std::shared_ptr<const tcpengine::PacketBuffer> data);
+    void send(std::shared_ptr<const realtimenet::PacketBuffer> data);
 
     void startWrite();
 
@@ -60,9 +60,9 @@ private:
     void onRead(const boost::system::error_code &ec, std::size_t length);
 
     // 패킷 하나를 처리. 형식이 틀리면 false
-    bool handlePacket(std::uint16_t id, tcpengine::PacketReader &body);
+    bool handlePacket(std::uint16_t id, realtimenet::PacketReader &body);
 
-    bool handleControl(tcpengine::PacketReader &body);
+    bool handleControl(realtimenet::PacketReader &body);
 
     void handleChatNotify(const s2c::ChatNotify &notify);
 
@@ -86,7 +86,7 @@ private:
 
     std::vector<std::uint8_t> m_readBuffer;
     std::size_t m_readLength = 0;
-    std::deque<std::shared_ptr<const tcpengine::PacketBuffer>> m_writeQueue;
+    std::deque<std::shared_ptr<const realtimenet::PacketBuffer>> m_writeQueue;
 
     // 보낸 봇마다 마지막으로 받은 채팅 번호. 순서 검사용
     std::vector<int> m_lastSeqBySender;

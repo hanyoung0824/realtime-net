@@ -1,8 +1,8 @@
 #pragma once
 
-#include "tcpengine/network/packet/Packet.hpp"
-#include "tcpengine/server/Session.hpp"
-#include "tcpengine/utility/TokenBucket.hpp"
+#include "realtimenet/network/packet/Packet.hpp"
+#include "realtimenet/server/Session.hpp"
+#include "realtimenet/utility/TokenBucket.hpp"
 
 #include <memory>
 #include <string>
@@ -11,9 +11,9 @@
 class User
 {
 public:
-    User(std::shared_ptr<tcpengine::Session> session, std::string nickname, tcpengine::TokenBucket chatLimit);
+    User(std::shared_ptr<realtimenet::Session> session, std::string nickname, realtimenet::TokenBucket chatLimit);
 
-    tcpengine::Session::SessionId getId() const
+    realtimenet::Session::SessionId getId() const
     {
         return m_session->getId();
     }
@@ -23,9 +23,9 @@ public:
         return m_nickname;
     }
 
-    void send(const tcpengine::PacketBase &packet);
+    void send(const realtimenet::PacketBase &packet);
 
-    void send(std::shared_ptr<const tcpengine::PacketBuffer> buffer);
+    void send(std::shared_ptr<const realtimenet::PacketBuffer> buffer);
 
     // 채팅 한 번을 보내도 되는지. 너무 빠르면 false
     bool tryChat()
@@ -34,7 +34,7 @@ public:
     }
 
 private:
-    std::shared_ptr<tcpengine::Session> m_session;
+    std::shared_ptr<realtimenet::Session> m_session;
     const std::string m_nickname;
-    tcpengine::TokenBucket m_chatLimit;
+    realtimenet::TokenBucket m_chatLimit;
 };
