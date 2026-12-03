@@ -4,8 +4,13 @@
 #include "realtimenet/network/Connection.hpp"
 #include "realtimenet/utility/Log.hpp"
 
-ChatServer::ChatServer(const realtimenet::ServerSettings &engineSettings, const ChatServerSettings &settings)
-    : Server(engineSettings, protocolVersion), m_settings(settings)
+namespace
+{
+    // 입장, 퇴장 알림의 보낸 사람 이름
+    constexpr const char *noticeSender = "Server";
+} // namespace
+
+ChatServer::ChatServer(const realtimenet::ServerSettings &settings) : Server(settings, protocolVersion)
 {
     registerHandler<c2s::Chat>([this](const auto &session, const c2s::Chat &packet) { handleChat(session, packet); });
     registerConnectionHandler<c2s::SetNickname>(
@@ -48,7 +53,7 @@ void ChatServer::onSessionEnded(const std::shared_ptr<realtimenet::Session> &ses
     // 서버 종료 때는 모두 나가므로 알릴 필요 없음. 알리면 사용자 수의 제곱만큼 패킷이 나감
     if (reason != realtimenet::SessionEndReason::ServerStopped)
     {
-        m_users.broadcast(s2c::ChatNotify(m_settings.noticeSender, user->getNickname() + " left"));
+        m_users.broadcast(s2c::ChatNotify(noticeSender, user->getNickname() + " left"));
     }
 }
 
@@ -58,13 +63,6 @@ void ChatServer::handleChat(const std::shared_ptr<realtimenet::Session> &session
 
     if (!user)
     {
-        return;
-    }
-
-    // 한 사람의 채팅이 모두에게 퍼지므로 너무 빠르면 퍼뜨리지 않고 본인에게만 알림
-    if (!user->tryChat())
-    {
-        user->send(s2c::ChatNotify(m_settings.noticeSender, "You are sending messages too fast"));
         return;
     }
 
@@ -105,12 +103,9 @@ void ChatServer::handleSetNickname(const std::shared_ptr<realtimenet::Connection
         return;
     }
 
-    const ChatLimitSettings &chatLimit = m_settings.chatLimit;
-    std::shared_ptr<User> user =
-        m_users.add(session, packet.nickname,
-                    realtimenet::TokenBucket(chatLimit.messages / chatLimit.perSeconds, chatLimit.messages));
+    std::shared_ptr<User> user = m_users.add(session, packet.nickname);
     realtimenet::logInfo(connection->getAddress(), " entered as ", packet.nickname);
 
     user->send(s2c::SetNicknameResult(NicknameResult::Ok, packet.nickname));
-    m_users.broadcast(s2c::ChatNotify(m_settings.noticeSender, packet.nickname + " joined"), user.get());
+    m_users.broadcast(s2c::ChatNotify(noticeSender, packet.nickname + " joined"), user.get());
 }

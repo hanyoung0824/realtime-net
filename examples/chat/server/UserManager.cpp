@@ -2,10 +2,9 @@
 
 #include <utility>
 
-std::shared_ptr<User> UserManager::add(const std::shared_ptr<realtimenet::Session> &session, std::string nickname,
-                                       realtimenet::TokenBucket chatLimit)
+std::shared_ptr<User> UserManager::add(const std::shared_ptr<realtimenet::Session> &session, std::string nickname)
 {
-    auto user = std::make_shared<User>(session, std::move(nickname), chatLimit);
+    auto user = std::make_shared<User>(session, std::move(nickname));
     m_users[user->getId()] = user;
     return user;
 }

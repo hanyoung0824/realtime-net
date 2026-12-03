@@ -1,6 +1,5 @@
 #pragma once
 
-#include "ChatServerSettings.hpp"
 #include "ClientToServer.hpp"
 #include "UserManager.hpp"
 #include "realtimenet/server/Server.hpp"
@@ -11,7 +10,7 @@
 class ChatServer : public realtimenet::Server
 {
 public:
-    ChatServer(const realtimenet::ServerSettings &engineSettings, const ChatServerSettings &settings);
+    explicit ChatServer(const realtimenet::ServerSettings &settings);
 
 protected:
     void onStop() override;
@@ -29,6 +28,5 @@ private:
     void handleSetNickname(const std::shared_ptr<realtimenet::Connection> &connection, const c2s::SetNickname &packet);
 
 private:
-    const ChatServerSettings m_settings;
     UserManager m_users;
 };

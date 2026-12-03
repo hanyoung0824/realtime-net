@@ -2,7 +2,6 @@
 
 #include "realtimenet/network/packet/Packet.hpp"
 #include "realtimenet/server/Session.hpp"
-#include "realtimenet/utility/TokenBucket.hpp"
 
 #include <memory>
 #include <string>
@@ -11,7 +10,7 @@
 class User
 {
 public:
-    User(std::shared_ptr<realtimenet::Session> session, std::string nickname, realtimenet::TokenBucket chatLimit);
+    User(std::shared_ptr<realtimenet::Session> session, std::string nickname);
 
     realtimenet::Session::SessionId getId() const
     {
@@ -27,14 +26,7 @@ public:
 
     void send(std::shared_ptr<const realtimenet::PacketBuffer> buffer);
 
-    // 채팅 한 번을 보내도 되는지. 너무 빠르면 false
-    bool tryChat()
-    {
-        return m_chatLimit.tryTake();
-    }
-
 private:
     std::shared_ptr<realtimenet::Session> m_session;
     const std::string m_nickname;
-    realtimenet::TokenBucket m_chatLimit;
 };

@@ -6,7 +6,7 @@ if(NOT Python3_Interpreter_FOUND OR NOT TARGET chat_server)
 endif()
 
 set(SERVER_TEST_SCENARIOS
-	chat chat_limit receive_limit heartbeat send_queue_limit
+	chat receive_limit heartbeat send_queue_limit
 	shutdown force_shutdown login_timeout max_connections version_mismatch logout
 )
 set(SERVER_TEST_ARGUMENTS

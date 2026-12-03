@@ -44,9 +44,6 @@ public:
     // 다른 봇의 채팅 하나를 받음. inOrder는 같은 봇의 이전 채팅보다 뒤에 보낸 것인지
     void onChatReceived(std::chrono::nanoseconds latency, bool inOrder);
 
-    // 서버가 채팅이 너무 빠르다고 알림. 서버 설정의 채팅 제한이 낮다는 뜻
-    void onRateLimited();
-
     void onBotFailed(const std::string &name, const std::string &reason);
 
     // 봇이 닫힐 때마다 한 번. 끝내는 중에 모두 닫히면 기다리던 타이머를 거둠
@@ -68,7 +65,6 @@ private:
     int m_loggedIn = 0;
     int m_failed = 0;
     int m_closed = 0;
-    std::uint64_t m_rateLimited = 0;
     const std::uint64_t m_expected;
     std::uint64_t m_received = 0;
     std::uint64_t m_reordered = 0;

@@ -13,7 +13,6 @@
 		// onUpdate() 호출 간격
 		"tickIntervalMs": 50
 	},
-	"app": {},
 	// level: debug, info, warning, error
 	"log": {
 		"engine": {

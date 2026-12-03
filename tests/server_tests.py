@@ -358,23 +358,6 @@ def chat(port, context):
                    and client.messages_from("bob") == ["hi alice"], 2, "chat was not broadcast to everyone")
 
 
-def chat_limit(port, context):
-    observer = Client(port, "observer")
-    talker = Client(port, "talker")
-
-    # 3초에 5개. 한 번에 10개를 보내면 5개만 퍼지고 나머지는 본인에게 경고
-    talker.send(b"".join(packet(CHAT, string_field(f"burst {i}")) for i in range(10)))
-    wait_until(lambda: len(talker.messages_from("Server")) >= 5, 2, "talker was not warned")
-    time.sleep(0.3)
-    check(len(observer.messages_from("talker")) == 5,
-          f"expected 5 chats to pass, got {len(observer.messages_from('talker'))}")
-
-    time.sleep(3.2)
-    before = len(observer.messages_from("talker"))
-    talker.send(b"".join(packet(CHAT, string_field(f"later {i}")) for i in range(5)))
-    wait_until(lambda: len(observer.messages_from("talker")) - before == 5, 2, "tokens did not refill")
-
-
 def receive_limit(port, context):
     observer = Client(port, "observer")
     flooder = Client(port)
@@ -634,12 +617,10 @@ def load_test(port, context):
     check(result.returncode == 0, "load test failed:\n" + result.stdout + result.stderr)
 
 
-LOAD_LIMITS = {"engine": {"receiveLimit": {"packetsPerSecond": 100000}},
-               "app": {"chatLimit": {"messages": 100000, "perSeconds": 1}}}
+LOAD_LIMITS = {"engine": {"receiveLimit": {"packetsPerSecond": 100000}}}
 
 SCENARIOS = {
     "chat": ({}, chat),
-    "chat_limit": ({}, chat_limit),
     "receive_limit": ({}, receive_limit),
     "heartbeat": ({"engine": {"heartbeat": {"intervalSeconds": 1, "timeoutSeconds": 3}}}, heartbeat),
     "send_queue_limit": (LOAD_LIMITS, send_queue_limit),

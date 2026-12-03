@@ -108,11 +108,6 @@ void LoadTest::onChatReceived(std::chrono::nanoseconds latency, bool inOrder)
     }
 }
 
-void LoadTest::onRateLimited()
-{
-    ++m_rateLimited;
-}
-
 void LoadTest::onBotFailed(const std::string &name, const std::string &reason)
 {
     if (m_phase == Phase::Finished)
@@ -217,7 +212,7 @@ int LoadTest::report() const
     std::cout << std::fixed << std::setprecision(2) << "finished: " << m_finishReason << '\n'
               << "logged in: " << m_loggedIn << '/' << m_options.clients << ", failed bots: " << m_failed << '\n'
               << "deliveries: " << m_received << '/' << m_expected << " (missing " << missing << ", reordered "
-              << m_reordered << ", rate limited " << m_rateLimited << ")\n";
+              << m_reordered << ")\n";
 
     if (seconds > 0)
     {
@@ -228,7 +223,7 @@ int LoadTest::report() const
     std::cout << "latency ms: p50 " << percentile(0.50) << ", p99 " << percentile(0.99) << ", max " << percentile(1.0)
               << '\n';
 
-    const bool ok = m_failed == 0 && missing == 0 && m_reordered == 0 && m_rateLimited == 0;
+    const bool ok = m_failed == 0 && missing == 0 && m_reordered == 0;
     std::cout << "result: " << (ok ? "OK" : "FAIL") << '\n';
     return ok ? 0 : 1;
 }

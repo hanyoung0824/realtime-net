@@ -1,9 +1,7 @@
 // 사용법: server [config]   (기본값: 실행 파일 옆의 server-config.jsonc)
 
 #include "ChatServer.hpp"
-#include "ChatServerSettings.hpp"
 #include "realtimenet/server/ServerSettings.hpp"
-#include "realtimenet/utility/JsonConfig.hpp"
 
 #include <exception>
 #include <filesystem>
@@ -15,22 +13,19 @@ int main(int argc, char *argv[])
                                                  ? std::filesystem::path(argv[1])
                                                  : std::filesystem::path(argv[0]).parent_path() / "server-config.jsonc";
 
-    realtimenet::ServerSettings engineSettings;
-    ChatServerSettings chatSettings;
+    realtimenet::ServerSettings settings;
 
-    // 설정을 읽는 동안의 오류는 로그를 시작하기 전이라 직접 출력
+    // 설정을 읽는 동안의 오류는 로그를 시작하기 전이라 직접 출력. 메시지에 경로가 들어 있음
     try
     {
-        const nlohmann::json file = realtimenet::loadJsonFile(configPath);
-        engineSettings = realtimenet::ServerSettings::fromJson(file);
-        chatSettings = ChatServerSettings::fromJson(file);
+        settings = realtimenet::ServerSettings::fromFile(configPath);
     }
     catch (const std::exception &e)
     {
-        std::cerr << configPath.string() << ": " << e.what() << '\n';
+        std::cerr << e.what() << '\n';
         return 1;
     }
 
-    ChatServer server(engineSettings, chatSettings);
+    ChatServer server(settings);
     return server.run();
 }

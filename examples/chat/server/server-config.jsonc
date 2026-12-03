@@ -20,12 +20,6 @@
 		"loginTimeoutSeconds": 30,
 		"maxConnections": 10000
 	},
-	"app": {
-		// 입장, 퇴장 알림의 보낸 사람 이름
-		"noticeSender": "Server",
-		// 사용자당 perSeconds초에 보낼 수 있는 채팅 수
-		"chatLimit": { "messages": 5, "perSeconds": 3 }
-	},
 	// level: debug, info, warning, error
 	"log": {
 		"engine": {

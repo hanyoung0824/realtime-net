@@ -330,11 +330,6 @@ void Bot::handleChatNotify(const s2c::ChatNotify &notify)
 
     if (!sender.starts_with(botPrefix))
     {
-        if (notify.message.find("too fast") != std::string::npos)
-        {
-            m_test.onRateLimited();
-        }
-
         return;
     }
 

@@ -17,8 +17,7 @@ public:
     UserManager(const UserManager &) = delete;
     UserManager &operator=(const UserManager &) = delete;
 
-    std::shared_ptr<User> add(const std::shared_ptr<realtimenet::Session> &session, std::string nickname,
-                              realtimenet::TokenBucket chatLimit);
+    std::shared_ptr<User> add(const std::shared_ptr<realtimenet::Session> &session, std::string nickname);
 
     void remove(realtimenet::Session::SessionId id);
 

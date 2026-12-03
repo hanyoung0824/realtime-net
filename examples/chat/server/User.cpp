@@ -2,8 +2,8 @@
 
 #include <utility>
 
-User::User(std::shared_ptr<realtimenet::Session> session, std::string nickname, realtimenet::TokenBucket chatLimit)
-    : m_session(std::move(session)), m_nickname(std::move(nickname)), m_chatLimit(chatLimit)
+User::User(std::shared_ptr<realtimenet::Session> session, std::string nickname)
+    : m_session(std::move(session)), m_nickname(std::move(nickname))
 {
 }
 
