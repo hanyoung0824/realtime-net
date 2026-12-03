@@ -1,7 +1,10 @@
 # realtime-net
 
-직접 설계하고 Claude Code로 구현해 나가는 C++ 실시간 네트워크 엔진입니다.
+Claude Code로 구현해 나가는 C++ 실시간 네트워크 엔진입니다.
 서버와 클라이언트가 공통으로 쓰는 연결 관리, 세션, 재접속을 맡고, 응용은 패킷 처리만 작성합니다.
+
+웹 브라우저에서 접속하는 메타버스 서버([metaverse-engine](https://github.com/hanyoung0824/metaverse-engine))의
+네트워크 계층으로 쓰기 위해 만들고 있습니다.
 
 ## 기능
 
@@ -39,7 +42,7 @@ WebSocket에서는 같은 바이트를 바이너리 메시지에 담아 보내�
 
 ## 빌드
 
-CMake와 vcpkg를 씁니다. 의존성: Boost.Asio, Boost.Beast, nlohmann-json, spdlog
+CMake(3.25 이상), C++20 컴파일러, vcpkg를 씁니다. 의존성(vcpkg가 설치): Boost.Asio, Boost.Beast, nlohmann-json, spdlog
 
 응용 프로젝트에서 `add_subdirectory()`로 추가한 뒤, 서버는 `realtimenet::server`, 클라이언트는 `realtimenet::client`,
 패킷 정의만 필요한 쪽은 `realtimenet::packet`을 링크합니다.
@@ -48,17 +51,38 @@ CMake와 vcpkg를 씁니다. 의존성: Boost.Asio, Boost.Beast, nlohmann-json, 
 `REALTIME_NET_BUILD_EXAMPLES`, `REALTIME_NET_BUILD_TESTS`로 바꿀 수 있습니다.
 
 ```
+export VCPKG_ROOT=<vcpkg 설치 경로>
 cmake --preset linux-debug
 cmake --build --preset linux-debug
 ctest --test-dir build/linux-debug
 ```
 
-시나리오 테스트는 같은 시나리오를 TCP와 WebSocket으로 각각 돌립니다.
+Windows에서는 `windows` 프리셋(Visual Studio 2026)과 `windows-debug` 빌드 프리셋을 씁니다.
+시나리오 테스트는 Python 3가 있으면 등록되고, 같은 시나리오를 TCP와 WebSocket으로 각각 돌립니다.
+
+## 채팅 예제 실행
+
+빌드하면 각 실행 파일 옆에 설정 파일이 복사됩니다. 인자를 주지 않으면 그 설정 파일(포트 12345, TCP)을 읽습니다.
+
+```
+build/linux-debug/examples/chat/server/server
+build/linux-debug/examples/chat/client/client      # 터미널마다 하나씩 띄워 닉네임을 입력하고 채팅
+```
+
+WebSocket으로 바꾸려면 `server.json`과 `client.json`의 `"transport"`를 둘 다 `"websocket"`으로 바꿉니다.
+부하 테스트는 수신 제한을 높인 설정으로 서버를 띄운 뒤 봇을 붙입니다.
+
+```
+build/linux-debug/examples/chat/server/server build/linux-debug/examples/chat/loadtest/loadtest-server.json
+build/linux-debug/examples/chat/loadtest/loadtest --clients 100 --messages 50
+```
 
 ## 계획
 
 - 브라우저와 Node에서 쓰는 TypeScript 클라이언트 (`client-ts/`)
-- WebTransport 전송과 손실을 허용하는 전송(데이터그램)
+- WebTransport 전송과 손실을 허용하는 전송(데이터그램). 이동처럼 최신 값만 중요한 데이터는 데이터그램으로,
+  나머지는 신뢰 전송으로 보내고, 브라우저는 WebTransport를 먼저 시도한 뒤 안 되면 WebSocket으로 접속
+- 서버 TLS (`wss://`, HTTP/3)
 
 ## 저작권
 
