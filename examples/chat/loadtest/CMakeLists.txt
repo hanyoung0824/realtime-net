@@ -19,6 +19,6 @@ endif()
 # 실행 파일을 다시 링크하지 않아도 설정 파일이 바뀌면 복사되도록 빌드마다 확인함
 add_custom_target(chat_loadtest_config ALL
 	COMMAND ${CMAKE_COMMAND} -E copy_if_different
-		${CMAKE_CURRENT_SOURCE_DIR}/loadtest-server.json $<TARGET_FILE_DIR:chat_loadtest>/loadtest-server.json
+		${CMAKE_CURRENT_SOURCE_DIR}/loadtest-server-config.jsonc $<TARGET_FILE_DIR:chat_loadtest>/loadtest-server-config.jsonc
 )
 add_dependencies(chat_loadtest_config chat_loadtest)

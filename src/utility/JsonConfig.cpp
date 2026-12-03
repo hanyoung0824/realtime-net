@@ -18,7 +18,8 @@ namespace realtimenet
 
         try
         {
-            json = nlohmann::json::parse(file);
+            // 설정 파일에 설명을 달 수 있도록 // 와 /* */ 주석을 허용함
+            json = nlohmann::json::parse(file, nullptr, true, true);
         }
         catch (const nlohmann::json::exception &e)
         {

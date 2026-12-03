@@ -63,17 +63,18 @@ Windows에서는 `windows` 프리셋(Visual Studio 2026)과 `windows-debug` 빌�
 ## 채팅 예제 실행
 
 빌드하면 각 실행 파일 옆에 설정 파일이 복사됩니다. 인자를 주지 않으면 그 설정 파일(포트 12345, TCP)을 읽습니다.
+설정 파일은 `//` 주석을 쓸 수 있는 JSON(JSONC)이며, 항목마다 설명이 달려 있습니다.
 
 ```
 build/linux-debug/examples/chat/server/server
 build/linux-debug/examples/chat/client/client      # 터미널마다 하나씩 띄워 닉네임을 입력하고 채팅
 ```
 
-WebSocket으로 바꾸려면 `server.json`과 `client.json`의 `"transport"`를 둘 다 `"websocket"`으로 바꿉니다.
+WebSocket으로 바꾸려면 `server-config.jsonc`와 `client-config.jsonc`의 `"transport"`를 둘 다 `"websocket"`으로 바꿉니다.
 부하 테스트는 수신 제한을 높인 설정으로 서버를 띄운 뒤 봇을 붙입니다.
 
 ```
-build/linux-debug/examples/chat/server/server build/linux-debug/examples/chat/loadtest/loadtest-server.json
+build/linux-debug/examples/chat/server/server build/linux-debug/examples/chat/loadtest/loadtest-server-config.jsonc
 build/linux-debug/examples/chat/loadtest/loadtest --clients 100 --messages 50
 ```
 

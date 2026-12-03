@@ -26,7 +26,7 @@ namespace realtimenet
 
         if (closeTimeout.count() < 0)
         {
-            throw std::invalid_argument("closeTimeout must not be negative");
+            throw std::invalid_argument("closeTimeoutSeconds must not be negative");
         }
 
         if (connectTimeout.count() <= 0)
@@ -67,7 +67,7 @@ namespace realtimenet
             settings.host = engine.at("host").get<std::string>();
 
             settings.port = config::readPort(engine, "port");
-            settings.closeTimeout = config::readSeconds(engine, "closeTimeout");
+            settings.closeTimeout = config::readSeconds(engine, "closeTimeoutSeconds");
             settings.connectTimeout = config::readSeconds(engine, "connectTimeoutSeconds");
             settings.reconnectMaxDelay = config::readSeconds(engine, "reconnectMaxDelaySeconds");
             settings.tickInterval = std::chrono::milliseconds(config::readPositive(engine, "tickIntervalMs"));

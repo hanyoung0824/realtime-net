@@ -11,7 +11,7 @@ set(SERVER_TEST_SCENARIOS
 )
 set(SERVER_TEST_ARGUMENTS
 	--server $<TARGET_FILE:chat_server>
-	--base-config ${PROJECT_SOURCE_DIR}/examples/chat/server/server.json
+	--base-config ${PROJECT_SOURCE_DIR}/examples/chat/server/server-config.jsonc
 )
 if(TARGET chat_loadtest)
 	list(APPEND SERVER_TEST_SCENARIOS load)
@@ -19,7 +19,7 @@ if(TARGET chat_loadtest)
 endif()
 if(TARGET chat_client)
 	list(APPEND SERVER_TEST_SCENARIOS reconnect quit_while_connecting client_disconnect_reason)
-	list(APPEND SERVER_TEST_ARGUMENTS --client $<TARGET_FILE:chat_client> --client-config ${PROJECT_SOURCE_DIR}/examples/chat/client/client.json)
+	list(APPEND SERVER_TEST_ARGUMENTS --client $<TARGET_FILE:chat_client> --client-config ${PROJECT_SOURCE_DIR}/examples/chat/client/client-config.jsonc)
 endif()
 
 foreach(scenario IN LISTS SERVER_TEST_SCENARIOS)

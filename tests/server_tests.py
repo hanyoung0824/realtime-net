@@ -1,7 +1,7 @@
 """채팅 서버 시나리오 테스트. CTest가 시나리오마다 따로 부름.
 
-사용법: server_tests.py --server <server 실행 파일> --base-config <server.json> [--transport tcp|websocket]
-    [--loadtest <loadtest 실행 파일>] [--client <client 실행 파일> --client-config <client.json>] <시나리오>
+사용법: server_tests.py --server <server 실행 파일> --base-config <server-config.jsonc> [--transport tcp|websocket]
+    [--loadtest <loadtest 실행 파일>] [--client <client 실행 파일> --client-config <client-config.jsonc>] <시나리오>
 
 시나리오마다 기본 설정에 바꿀 값만 덮어 임시 설정 파일을 만들고, 빈 포트로 서버를 띄움.
 끝나면 서버를 정상 종료시키고(SIGINT, Windows는 강제 종료) 종료 코드를 확인함.
@@ -313,10 +313,10 @@ class ChatClientProcess:
 
     def __init__(self, context, port, overrides=None):
         with open(context.client_config, encoding="utf-8") as file:
-            config = merge(json.load(file), {"engine": {"transport": TRANSPORT, "port": port,
+            config = merge(load_jsonc(file), {"engine": {"transport": TRANSPORT, "port": port,
                                                         "reconnectMaxDelaySeconds": 1}})
         config = merge(config, overrides or {})
-        self.config_path = os.path.join(context.directory, "client.json")
+        self.config_path = os.path.join(context.directory, "client-config.json")
         with open(self.config_path, "w", encoding="utf-8") as file:
             json.dump(config, file)
         self.process = subprocess.Popen([context.client, self.config_path], stdin=subprocess.PIPE,
@@ -641,7 +641,7 @@ SCENARIOS = {
     "chat": ({}, chat),
     "chat_limit": ({}, chat_limit),
     "receive_limit": ({}, receive_limit),
-    "heartbeat": ({"engine": {"heartbeat": {"interval": 1, "timeout": 3}}}, heartbeat),
+    "heartbeat": ({"engine": {"heartbeat": {"intervalSeconds": 1, "timeoutSeconds": 3}}}, heartbeat),
     "send_queue_limit": (LOAD_LIMITS, send_queue_limit),
     "shutdown": ({}, shutdown),
     "force_shutdown": ({}, force_shutdown),
@@ -655,6 +655,29 @@ SCENARIOS = {
     "client_disconnect_reason": ({}, client_disconnect_reason),
     "load": (LOAD_LIMITS, load_test),
 }
+
+
+def load_jsonc(file):
+    """// 와 /* */ 주석이 있는 JSON(JSONC)을 읽음. 문자열 안의 // 는 주석으로 보지 않음"""
+    text = file.read()
+    result = []
+    i = 0
+    while i < len(text):
+        if text[i] == '"':
+            end = i + 1
+            while text[end] != '"':
+                end += 2 if text[end] == "\\" else 1
+            result.append(text[i:end + 1])
+            i = end + 1
+        elif text.startswith("//", i):
+            end = text.find("\n", i)
+            i = len(text) if end < 0 else end
+        elif text.startswith("/*", i):
+            i = text.index("*/", i) + 2
+        else:
+            result.append(text[i])
+            i += 1
+    return json.loads("".join(result))
 
 
 def merge(base, overrides):
@@ -740,13 +763,13 @@ def main():
 
     overrides, run = SCENARIOS[args.scenario]
     with open(args.base_config, encoding="utf-8") as file:
-        config = merge(json.load(file), overrides)
+        config = merge(load_jsonc(file), overrides)
     port = free_port()
     config["engine"]["port"] = port
     config["engine"]["transport"] = TRANSPORT
 
     with tempfile.TemporaryDirectory() as directory:
-        config_path = os.path.join(directory, "server.json")
+        config_path = os.path.join(directory, "server-config.json")
         with open(config_path, "w", encoding="utf-8") as file:
             json.dump(config, file)
 

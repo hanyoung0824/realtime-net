@@ -1,4 +1,4 @@
-// 사용법: client [config]   (기본값: 실행 파일 옆의 client.json)
+// 사용법: client [config]   (기본값: 실행 파일 옆의 client-config.jsonc)
 
 #include "ChatClient.hpp"
 #include "realtimenet/client/ClientSettings.hpp"
@@ -9,8 +9,9 @@
 
 int main(int argc, char *argv[])
 {
-    const std::filesystem::path configPath =
-        argc > 1 ? std::filesystem::path(argv[1]) : std::filesystem::path(argv[0]).parent_path() / "client.json";
+    const std::filesystem::path configPath = argc > 1
+                                                 ? std::filesystem::path(argv[1])
+                                                 : std::filesystem::path(argv[0]).parent_path() / "client-config.jsonc";
 
     realtimenet::ClientSettings engineSettings;
 

@@ -1,10 +1,13 @@
+// 부하 테스트용 서버 설정: server loadtest-server-config.jsonc
+// 항목 설명은 server/server-config.jsonc 참고
 {
 	"engine": {
 		"transport": "tcp",
 		"port": 12345,
-		"heartbeat": { "interval": 10, "timeout": 30 },
-		"session": { "resumeTimeout": 0 },
-		"closeTimeout": 5,
+		"heartbeat": { "intervalSeconds": 10, "timeoutSeconds": 30 },
+		// 봇은 재접속하지 않음
+		"session": { "resumeTimeoutSeconds": 0 },
+		"closeTimeoutSeconds": 5,
 		"sendQueueLimitKB": 1024,
 		"receiveLimit": { "packetsPerSecond": 1000 },
 		"statsIntervalSeconds": 1,

@@ -17,8 +17,8 @@ namespace realtimenet
         HeartbeatSettings readHeartbeat(const nlohmann::json &json)
         {
             HeartbeatSettings heartbeat;
-            heartbeat.interval = config::readSeconds(json, "interval");
-            heartbeat.timeout = config::readSeconds(json, "timeout");
+            heartbeat.interval = config::readSeconds(json, "intervalSeconds");
+            heartbeat.timeout = config::readSeconds(json, "timeoutSeconds");
             return heartbeat;
         }
     } // namespace
@@ -27,7 +27,7 @@ namespace realtimenet
     {
         if (resumeTimeout.count() < 0)
         {
-            throw std::invalid_argument("session resumeTimeout must not be negative");
+            throw std::invalid_argument("session resumeTimeoutSeconds must not be negative");
         }
     }
 
@@ -40,7 +40,7 @@ namespace realtimenet
 
         if (closeTimeout.count() < 0)
         {
-            throw std::invalid_argument("closeTimeout must not be negative");
+            throw std::invalid_argument("closeTimeoutSeconds must not be negative");
         }
 
         if (sendQueueLimit == 0)
@@ -92,8 +92,8 @@ namespace realtimenet
 
             settings.port = config::readPort(engine, "port");
             settings.heartbeat = readHeartbeat(engine.at("heartbeat"));
-            settings.session.resumeTimeout = config::readSeconds(engine.at("session"), "resumeTimeout");
-            settings.closeTimeout = config::readSeconds(engine, "closeTimeout");
+            settings.session.resumeTimeout = config::readSeconds(engine.at("session"), "resumeTimeoutSeconds");
+            settings.closeTimeout = config::readSeconds(engine, "closeTimeoutSeconds");
             settings.sendQueueLimit = config::readPositive(engine, "sendQueueLimitKB") * 1024;
             settings.receivePacketsPerSecond = engine.at("receiveLimit").at("packetsPerSecond").get<double>();
             settings.statsInterval = config::readSeconds(engine, "statsIntervalSeconds");
