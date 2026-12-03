@@ -6,6 +6,7 @@
 #include <exception>
 #include <filesystem>
 #include <iostream>
+#include <optional>
 
 int main(int argc, char *argv[])
 {
@@ -13,7 +14,7 @@ int main(int argc, char *argv[])
                                                  ? std::filesystem::path(argv[1])
                                                  : std::filesystem::path(argv[0]).parent_path() / "client-config.jsonc";
 
-    realtimenet::ClientSettings engineSettings;
+    std::optional<realtimenet::ClientSettings> engineSettings;
 
     // 응용 설정이 없으므로 엔진 설정만 읽음. 오류는 로그를 시작하기 전이라 직접 출력
     try
@@ -26,7 +27,7 @@ int main(int argc, char *argv[])
         return 1;
     }
 
-    ChatClient client(engineSettings);
+    ChatClient client(*engineSettings);
     const int result = client.run();
 
     if (result == 0)

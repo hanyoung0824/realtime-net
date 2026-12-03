@@ -13,6 +13,7 @@ namespace realtimenet
 {
     // Client 생성자에 넘기는 엔진 설정. 응용은 getSettings()로 읽을 수 있음
     // 하트비트는 서버가 접속 직후 알려 주는 값을 씀
+    // 설정 파일에서만 만들 수 있음(fromFile). 읽을 때 검사를 마치므로 만들어진 값은 항상 올바름
     struct ClientSettings
     {
         TransportType transport{};
@@ -29,13 +30,16 @@ namespace realtimenet
         std::chrono::milliseconds tickInterval{};
         LogSettings log;
 
-        // 틀리면 이유를 담은 std::invalid_argument를 던짐
-        void validate() const;
+        // 파일의 "engine"과 "log" 영역을 읽고 검사함. 실패하면 "경로: 이유"를 담은 std::runtime_error
+        static ClientSettings fromFile(const std::filesystem::path &path);
 
-        // 설정 파일 전체를 받아 "engine"과 "log" 영역을 읽음. 실패하면 std::runtime_error (메시지에 경로 없음)
+    private:
+        ClientSettings() = default;
+
+        // 실패하면 std::runtime_error (메시지에 경로 없음)
         static ClientSettings fromJson(const nlohmann::json &file);
 
-        // 응용 설정이 없을 때 파일을 읽어 바로 만듦. 실패하면 "경로: 이유"를 담은 std::runtime_error
-        static ClientSettings fromFile(const std::filesystem::path &path);
+        // 틀리면 이유를 담은 std::invalid_argument를 던짐
+        void validate() const;
     };
 } // namespace realtimenet

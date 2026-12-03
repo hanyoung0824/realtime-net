@@ -89,11 +89,6 @@ namespace realtimenet
             return 1;
         }
 
-        if (!validateSettings())
-        {
-            return 1;
-        }
-
         changeState(State::Starting);
         onStart();
         createComponents();
@@ -159,20 +154,6 @@ namespace realtimenet
 
         engineLogDebug("Server state: ", toString(current), " -> ", toString(next));
         m_state = next;
-    }
-
-    bool Server::validateSettings() const
-    {
-        try
-        {
-            m_settings.validate();
-            return true;
-        }
-        catch (const std::exception &e)
-        {
-            engineLogError("Invalid server settings: ", e.what());
-            return false;
-        }
     }
 
     void Server::createComponents()

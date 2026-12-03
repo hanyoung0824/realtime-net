@@ -133,8 +133,6 @@ namespace realtimenet
         // 부품 생성이나 처음 접속에 실패했을 때 정리하고 run()의 반환값을 돌려줌
         int stopWithError();
 
-        bool validateSettings() const;
-
         // 지원하지 않는 transport면 false
         bool createComponents();
 

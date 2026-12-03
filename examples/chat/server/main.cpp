@@ -6,6 +6,7 @@
 #include <exception>
 #include <filesystem>
 #include <iostream>
+#include <optional>
 
 int main(int argc, char *argv[])
 {
@@ -13,7 +14,7 @@ int main(int argc, char *argv[])
                                                  ? std::filesystem::path(argv[1])
                                                  : std::filesystem::path(argv[0]).parent_path() / "server-config.jsonc";
 
-    realtimenet::ServerSettings settings;
+    std::optional<realtimenet::ServerSettings> settings;
 
     // 설정을 읽는 동안의 오류는 로그를 시작하기 전이라 직접 출력. 메시지에 경로가 들어 있음
     try
@@ -26,6 +27,6 @@ int main(int argc, char *argv[])
         return 1;
     }
 
-    ChatServer server(settings);
+    ChatServer server(*settings);
     return server.run();
 }

@@ -108,7 +108,7 @@ namespace realtimenet
             return false;
         }
 
-        return validateSettings();
+        return true;
     }
 
     bool Client::connectFirst()
@@ -164,20 +164,6 @@ namespace realtimenet
         m_connectionState = ConnectionState::Disconnected;
         stopNetworkThread();
         return 1;
-    }
-
-    bool Client::validateSettings() const
-    {
-        try
-        {
-            m_settings.validate();
-            return true;
-        }
-        catch (const std::exception &e)
-        {
-            engineLogError("Invalid client settings: ", e.what());
-            return false;
-        }
     }
 
     bool Client::createComponents()

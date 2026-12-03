@@ -193,7 +193,6 @@ namespace realtimenet
 
         try
         {
-            settings.validate();
             m_system = std::make_unique<LogSystem>(settings);
             return true;
         }

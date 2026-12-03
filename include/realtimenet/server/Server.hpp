@@ -108,8 +108,6 @@ namespace realtimenet
         // run()을 부른 스레드(네트워크 스레드)에서만 호출
         void changeState(State next);
 
-        bool validateSettings() const;
-
         void createComponents();
 
         void runUntilStopped();
