@@ -1,4 +1,4 @@
-#include "ChatServer.hpp"
+#include "AppServerSample.hpp"
 
 #include "ServerToClient.hpp"
 #include "realtimenet/network/Connection.hpp"
@@ -12,19 +12,19 @@ namespace
     constexpr const char *noticeSender = "Server";
 } // namespace
 
-ChatServer::ChatServer(std::string configPath) : Server(std::move(configPath), protocolVersion)
+AppServerSample::AppServerSample(std::string configPath) : Server(std::move(configPath), protocolVersion)
 {
     registerHandler<c2s::Chat>([this](const auto &session, const c2s::Chat &packet) { handleChat(session, packet); });
     registerConnectionHandler<c2s::SetNickname>(
         [this](const auto &connection, const c2s::SetNickname &packet) { handleSetNickname(connection, packet); });
 }
 
-void ChatServer::onStop()
+void AppServerSample::onStop()
 {
     realtimenet::logInfo("Server stopped");
 }
 
-void ChatServer::onSessionResumed(const std::shared_ptr<realtimenet::Session> &session)
+void AppServerSample::onSessionResumed(const std::shared_ptr<realtimenet::Session> &session)
 {
     if (std::shared_ptr<User> user = m_users.find(session->getId()))
     {
@@ -32,7 +32,7 @@ void ChatServer::onSessionResumed(const std::shared_ptr<realtimenet::Session> &s
     }
 }
 
-void ChatServer::onSessionDetached(const std::shared_ptr<realtimenet::Session> &session)
+void AppServerSample::onSessionDetached(const std::shared_ptr<realtimenet::Session> &session)
 {
     if (std::shared_ptr<User> user = m_users.find(session->getId()))
     {
@@ -40,8 +40,8 @@ void ChatServer::onSessionDetached(const std::shared_ptr<realtimenet::Session> &
     }
 }
 
-void ChatServer::onSessionEnded(const std::shared_ptr<realtimenet::Session> &session,
-                                realtimenet::SessionEndReason reason)
+void AppServerSample::onSessionEnded(const std::shared_ptr<realtimenet::Session> &session,
+                                     realtimenet::SessionEndReason reason)
 {
     std::shared_ptr<User> user = m_users.find(session->getId());
 
@@ -59,7 +59,7 @@ void ChatServer::onSessionEnded(const std::shared_ptr<realtimenet::Session> &ses
     }
 }
 
-void ChatServer::handleChat(const std::shared_ptr<realtimenet::Session> &session, const c2s::Chat &packet)
+void AppServerSample::handleChat(const std::shared_ptr<realtimenet::Session> &session, const c2s::Chat &packet)
 {
     std::shared_ptr<User> user = m_users.find(session->getId());
 
@@ -74,8 +74,8 @@ void ChatServer::handleChat(const std::shared_ptr<realtimenet::Session> &session
     m_users.broadcast(s2c::ChatNotify(user->getNickname(), packet.message));
 }
 
-void ChatServer::handleSetNickname(const std::shared_ptr<realtimenet::Connection> &connection,
-                                   const c2s::SetNickname &packet)
+void AppServerSample::handleSetNickname(const std::shared_ptr<realtimenet::Connection> &connection,
+                                        const c2s::SetNickname &packet)
 {
     NicknameResult result = NicknameResult::Ok;
 

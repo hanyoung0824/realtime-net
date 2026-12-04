@@ -1,7 +1,7 @@
 add_executable(chat_server
 	main.cpp
-	ChatServer.hpp
-	ChatServer.cpp
+	AppServerSample.hpp
+	AppServerSample.cpp
 	User.hpp
 	User.cpp
 	UserManager.hpp
