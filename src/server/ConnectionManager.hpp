@@ -26,7 +26,6 @@ namespace realtimenet
     public:
         ConnectionManager(boost::asio::any_io_executor executor, const ServerSettings &settings,
                           std::uint16_t appProtocolVersion, std::shared_ptr<NetworkStats> stats,
-                          std::shared_ptr<const Connection::Buffer> serverHello,
                           std::shared_ptr<const ConnectionEvents> events);
         ~ConnectionManager();
 
@@ -78,8 +77,7 @@ namespace realtimenet
         // 이유를 알리고 정상 종료함
         void disconnect(const std::shared_ptr<Connection> &connection, DisconnectReason reason);
 
-        std::shared_ptr<const ConnectionEvents> wrapEvents(std::shared_ptr<const Connection::Buffer> serverHello,
-                                                           std::shared_ptr<const ConnectionEvents> events);
+        std::shared_ptr<const ConnectionEvents> wrapEvents(std::shared_ptr<const ConnectionEvents> events);
 
     private:
         const boost::asio::any_io_executor m_executor;
@@ -89,6 +87,8 @@ namespace realtimenet
         const std::chrono::seconds m_loginTimeout;
         const std::size_t m_maxConnections;
         const HeartbeatSettings m_heartbeatSettings;
+        // 접속하면 처음 보내는 패킷. 모든 연결에 같으므로 한 번만 만듦
+        const std::shared_ptr<const Connection::Buffer> m_serverHello;
         // 연결이 닫힐 때 지우므로 transport보다 나중에 소멸
         std::unordered_map<Connection::ConnectionId, std::shared_ptr<Entry>> m_entries;
         std::unique_ptr<ServerTransport> m_transport;

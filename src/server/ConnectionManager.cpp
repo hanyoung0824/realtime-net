@@ -30,19 +30,18 @@ namespace realtimenet
         TokenBucket receiveBucket;
         // 로그인하지 않은 연결이 하트비트만 보내며 자리를 차지하지 못하게 함
         boost::asio::steady_timer loginTimer;
-        // 서버는 Ping을 보내지 않고 timeout만 검사함. 간격은 ServerHello로 알려 클라이언트가 Ping을 보냄
         Heartbeat heartbeat;
     };
 
     ConnectionManager::ConnectionManager(boost::asio::any_io_executor executor, const ServerSettings &settings,
                                          std::uint16_t appProtocolVersion, std::shared_ptr<NetworkStats> stats,
-                                         std::shared_ptr<const Connection::Buffer> serverHello,
                                          std::shared_ptr<const ConnectionEvents> events)
         : m_executor(executor), m_stats(std::move(stats)), m_appProtocolVersion(appProtocolVersion),
           m_receivePacketsPerSecond(settings.receivePacketsPerSecond), m_loginTimeout(settings.loginTimeout),
           m_maxConnections(settings.maxConnections), m_heartbeatSettings(settings.heartbeat),
+          m_serverHello(control::serverHello(control::ServerHello{settings.heartbeat})),
           m_transport(
-              makeServerTransport(executor, settings, wrapEvents(std::move(serverHello), std::move(events)), m_stats,
+              makeServerTransport(executor, settings, wrapEvents(std::move(events)), m_stats,
                                   [this](std::size_t connectionCount) { return connectionCount < m_maxConnections; }))
     {
     }
@@ -171,6 +170,8 @@ namespace realtimenet
 
     void ConnectionManager::handleConnected(const std::shared_ptr<Connection> &connection)
     {
+        // 서버는 Ping을 보내지 않고 timeout만 검사함. 간격은 ServerHello로 알려 클라이언트가 Ping을 보냄
+        connection->send(m_serverHello);
         auto entry = std::make_shared<Entry>(m_executor, connection, m_receivePacketsPerSecond, m_stats);
         entry->heartbeat.start(connection, m_heartbeatSettings, nullptr);
         startLoginTimer(entry);
@@ -220,11 +221,10 @@ namespace realtimenet
     }
 
     std::shared_ptr<const ConnectionEvents> ConnectionManager::wrapEvents(
-        std::shared_ptr<const Connection::Buffer> serverHello, std::shared_ptr<const ConnectionEvents> events)
+        std::shared_ptr<const ConnectionEvents> events)
     {
         return std::make_shared<const ConnectionEvents>(
-            [this, serverHello = std::move(serverHello), events](const std::shared_ptr<Connection> &connection) {
-                connection->send(serverHello);
+            [this, events](const std::shared_ptr<Connection> &connection) {
                 handleConnected(connection);
                 events->onConnected(connection);
             },

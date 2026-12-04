@@ -208,7 +208,6 @@ namespace realtimenet
 
         m_connectionManager = std::make_unique<ConnectionManager>(
             executor, *m_settings, m_protocolVersion, m_monitor->getStats(),
-            control::serverHello(control::ServerHello{m_settings->heartbeat}),
             std::make_shared<const ConnectionEvents>(
                 [this](const std::shared_ptr<Connection> &connection) { onConnected(connection); },
                 [this](const std::shared_ptr<Connection> &connection, std::span<const std::uint8_t> data) {
