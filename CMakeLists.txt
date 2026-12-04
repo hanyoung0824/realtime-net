@@ -99,12 +99,10 @@ realtime_net_add_layer(realtime_net_network network
 	${SOURCE_DIR}/network/ControlPackets.cpp
 	${SOURCE_DIR}/network/PacketRouter.hpp
 	${SOURCE_DIR}/network/PacketRouter.cpp
-	${SOURCE_DIR}/network/ReceiveRateLimiter.hpp
-	${SOURCE_DIR}/network/ReceiveRateLimiter.cpp
 	${SOURCE_DIR}/network/ConnectionEvents.hpp
 	${SOURCE_DIR}/network/ConnectionOptions.hpp
-	${SOURCE_DIR}/network/HeartbeatChecker.hpp
-	${SOURCE_DIR}/network/HeartbeatChecker.cpp
+	${SOURCE_DIR}/network/Heartbeat.hpp
+	${SOURCE_DIR}/network/Heartbeat.cpp
 	${SOURCE_DIR}/network/NetworkStats.hpp
 	${SOURCE_DIR}/network/StreamConnection.hpp
 	${SOURCE_DIR}/network/StreamConnection.cpp
@@ -131,8 +129,6 @@ realtime_net_add_layer(realtime_net_server server
 	${SOURCE_DIR}/server/ConnectionManager.cpp
 	${SOURCE_DIR}/server/Listener.hpp
 	${SOURCE_DIR}/server/Listener.cpp
-	${SOURCE_DIR}/server/LoginDeadline.hpp
-	${SOURCE_DIR}/server/LoginDeadline.cpp
 	${SOURCE_DIR}/server/Server.cpp
 	${SOURCE_DIR}/server/ServerMonitor.hpp
 	${SOURCE_DIR}/server/ServerMonitor.cpp
@@ -148,8 +144,6 @@ realtime_net_add_layer(realtime_net_server server
 	${SOURCE_DIR}/server/ShutdownSignalHandler.cpp
 	${SOURCE_DIR}/server/ConnectionRegistry.hpp
 	${SOURCE_DIR}/server/ConnectionRegistry.cpp
-	${SOURCE_DIR}/server/ConnectionGuard.hpp
-	${SOURCE_DIR}/server/ConnectionGuard.cpp
 )
 add_library(realtimenet::server ALIAS realtime_net_server)
 target_link_libraries(realtime_net_server

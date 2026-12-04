@@ -1,7 +1,7 @@
 #pragma once
 
 #include "ClientTransport.hpp"
-#include "HeartbeatChecker.hpp"
+#include "Heartbeat.hpp"
 #include "realtimenet/client/ClientSettings.hpp"
 #include "realtimenet/network/Connection.hpp"
 #include "realtimenet/network/DisconnectReason.hpp"
@@ -45,7 +45,7 @@ namespace realtimenet
 
     private:
         // 아래는 네트워크 스레드에서 호출
-        void handleDisconnected(const Connection &connection);
+        void handleDisconnected();
 
         bool handleServerHello(const std::shared_ptr<Connection> &connection, PacketReader &body);
 
@@ -58,7 +58,7 @@ namespace realtimenet
         std::shared_ptr<const ConnectionEvents> m_events;
 
         // 아래는 네트워크 스레드에서만 사용
-        HeartbeatChecker m_heartbeatChecker;
+        Heartbeat m_heartbeat;
         // 연결이 끊길 때 m_onDisconnected에 넘기고 지움
         std::optional<DisconnectReason> m_disconnectReason;
     };

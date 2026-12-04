@@ -3,7 +3,6 @@
 #include "ConnectionEvents.hpp"
 #include "ControlPackets.hpp"
 #include "EngineLog.hpp"
-#include "NetworkStats.hpp"
 #include "PacketRouter.hpp"
 
 #include <cstdint>
@@ -12,13 +11,13 @@
 
 namespace realtimenet
 {
-    // 클라이언트는 통계를 보고하지 않으므로 하트비트 통계는 쌓기만 함
+    // 클라이언트는 통계를 보고하지 않으므로 하트비트 통계는 쌓지 않음
     ServerConnection::ServerConnection(const boost::asio::any_io_executor &executor,
                                        std::unique_ptr<ClientTransport> transport, const ClientSettings &settings,
                                        PacketRouter &router, ConnectedHandler onConnected,
                                        DisconnectedHandler onDisconnected)
         : m_settings(settings), m_transport(std::move(transport)), m_onDisconnected(std::move(onDisconnected)),
-          m_heartbeatChecker(executor, std::make_shared<NetworkStats>())
+          m_heartbeat(executor, nullptr)
     {
         router.setControlHandler(ControlType::ServerHello,
                                  [this](const std::shared_ptr<Connection> &connection, PacketReader &body) {
@@ -31,10 +30,10 @@ namespace realtimenet
         m_events = std::make_shared<const ConnectionEvents>(
             [onConnected = std::move(onConnected)](const std::shared_ptr<Connection> &) { onConnected(); },
             [this, &router](const std::shared_ptr<Connection> &connection, std::span<const std::uint8_t> data) {
-                m_heartbeatChecker.onReceived(*connection);
+                m_heartbeat.onReceived();
                 return router.processReceived(connection, data);
             },
-            [this](const std::shared_ptr<Connection> &connection) { handleDisconnected(*connection); });
+            [this](const std::shared_ptr<Connection> &) { handleDisconnected(); });
     }
 
     void ServerConnection::connect(ClientTransport::ConnectResult onResult)
@@ -53,9 +52,9 @@ namespace realtimenet
         m_transport->close();
     }
 
-    void ServerConnection::handleDisconnected(const Connection &connection)
+    void ServerConnection::handleDisconnected()
     {
-        m_heartbeatChecker.stop(connection);
+        m_heartbeat.stop();
         m_onDisconnected(std::exchange(m_disconnectReason, std::nullopt));
     }
 
@@ -68,7 +67,7 @@ namespace realtimenet
             return false;
         }
 
-        m_heartbeatChecker.start(connection, hello->heartbeat, control::ping());
+        m_heartbeat.start(connection, hello->heartbeat, control::ping());
         return true;
     }
 

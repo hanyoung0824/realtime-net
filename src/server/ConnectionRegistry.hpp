@@ -16,7 +16,7 @@ namespace realtimenet
 {
     // 연결 객체의 목록과 수명을 관리함. 핸드셰이크를 마친 소켓으로 연결을 만들고, 닫히면 목록에서 빼고, 서버 종료 때
     // 모두 닫음. Stream은 TcpStream이나 WebSocketStream
-    // 받아도 되는지와 규칙을 지키는지는 ConnectionGuard가 봄. 네트워크 스레드에서만 사용
+    // 연결별 단계, 수신 제한, 하트비트는 ConnectionManager가 봄. 네트워크 스레드에서만 사용
     template <typename Stream> class ConnectionRegistry
     {
     public:
