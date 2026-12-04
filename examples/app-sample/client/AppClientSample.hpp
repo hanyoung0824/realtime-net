@@ -12,13 +12,13 @@
 
 // 훅과 패킷 핸들러는 메인 스레드에서 실행
 // 콘솔 입력은 입력 스레드가 받아 두고 onUpdate()에서 처리
-class ChatClient : public realtimenet::Client
+class AppClientSample : public realtimenet::Client
 {
 public:
     // configPath가 비어 있으면 실행 파일 옆의 client-config.jsonc
-    explicit ChatClient(std::string configPath);
+    explicit AppClientSample(std::string configPath);
 
-    ~ChatClient() override;
+    ~AppClientSample() override;
 
 protected:
     void onUpdate() override;

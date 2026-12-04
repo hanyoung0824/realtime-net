@@ -23,7 +23,7 @@ import threading
 import time
 
 # 통신 형식을 그대로 베낀 값. 테스트는 프로토콜을 직접 다루므로 C++ 헤더를 쓰지 않음
-# 앱 examples/chat/protocol/Protocol.hpp, 엔진 src/network/PacketHeader.hpp와 include/realtimenet/network/DisconnectReason.hpp가 바뀌면 함께 고침
+# 앱 examples/app-sample/protocol/Protocol.hpp, 엔진 src/network/PacketHeader.hpp와 include/realtimenet/network/DisconnectReason.hpp가 바뀌면 함께 고침
 CHAT, CHAT_NOTIFY, SET_NICKNAME, SET_NICKNAME_RESULT = 1, 2, 3, 4
 CONTROL_PACKET_ID, PING, CLIENT_HELLO, DISCONNECT, LOGOUT = 0, 2, 8, 9, 10
 ENGINE_PROTOCOL_VERSION, APP_PROTOCOL_VERSION = 1, 1
@@ -308,7 +308,7 @@ class TcpProxy:
                 pass
 
 
-class ChatClientProcess:
+class AppClientProcess:
     """client 실행 파일을 띄워 표준 입력으로 조작하고 표준 출력을 모음."""
 
     def __init__(self, context, port, overrides=None):
@@ -476,25 +476,25 @@ def reconnect(port, context):
     check(context.client is not None, "--client is required")
     observer = Client(port, "observer")
     with TcpProxy(port) as proxy:
-        chat_client = ChatClientProcess(context, proxy.port)
+        app_client = AppClientProcess(context, proxy.port)
         try:
-            chat_client.type("alice")
-            chat_client.wait_for("Entered the chat as alice")
+            app_client.type("alice")
+            app_client.wait_for("Entered the chat as alice")
 
             proxy.drop_all()
-            chat_client.wait_for("reconnecting")
-            chat_client.wait_for("Reconnected", timeout=5)
+            app_client.wait_for("reconnecting")
+            app_client.wait_for("Reconnected", timeout=5)
             wait_until(lambda: "alice reconnected" in context.server_output(), 2, "server did not resume the session")
 
-            chat_client.type("back again")
+            app_client.type("back again")
             wait_until(lambda: observer.messages_from("alice") == ["back again"], 2, "chat after reconnect was lost")
 
             # 빈 줄로 나가면 Logout을 보내 재접속 대기 없이 바로 "left"가 나감
-            chat_client.type("")
+            app_client.type("")
             wait_until(lambda: ("Server", "alice left") in observer.notifies, 2, "quitting did not log out")
-            check(chat_client.wait_exit() == 0, "client exited with an error")
+            check(app_client.wait_exit() == 0, "client exited with an error")
         finally:
-            chat_client.kill()
+            app_client.kill()
 
 
 def fill_accept_queue(address):
@@ -519,27 +519,27 @@ def quit_while_connecting(port, context):
     check(context.client is not None, "--client is required")
     with socket.create_server(("127.0.0.1", 0), backlog=0) as listener:
         listener.settimeout(5)
-        chat_client = ChatClientProcess(context, listener.getsockname()[1])
+        app_client = AppClientProcess(context, listener.getsockname()[1])
         waiting = []
         try:
             connection, _ = listener.accept()
-            chat_client.wait_for("Enter your nickname")
+            app_client.wait_for("Enter your nickname")
             waiting = fill_accept_queue(listener.getsockname())
             connection.close()
-            chat_client.wait_for("reconnecting")
+            app_client.wait_for("reconnecting")
 
             # 1초 뒤 시작한 재접속 시도가 진행 중일 때 나감
             time.sleep(2)
-            check("Failed to connect" not in chat_client.output, "reconnect attempt ended too early")
+            check("Failed to connect" not in app_client.output, "reconnect attempt ended too early")
             start = time.time()
-            chat_client.type("")
-            check(chat_client.wait_exit() == 0, "client exited with an error")
+            app_client.type("")
+            check(app_client.wait_exit() == 0, "client exited with an error")
             elapsed = time.time() - start
             check(elapsed <= 2, f"client took {elapsed:.1f}s to quit")
             # 시도하는 중에 나간 것이 맞는지도 확인
-            chat_client.wait_for(": canceled")
+            app_client.wait_for(": canceled")
         finally:
-            chat_client.kill()
+            app_client.kill()
             for sock in waiting:
                 sock.close()
 
@@ -548,24 +548,24 @@ def quit_while_handshaking(port, context):
     # 재접속이 TCP 연결 뒤 WebSocket 핸드셰이크에서 멈춘 동안 나가면 connectTimeout(5초)을 기다리지 않고 끝나는지 확인
     check(context.client is not None, "--client is required")
     with TcpProxy(port) as proxy:
-        chat_client = ChatClientProcess(context, proxy.port)
+        app_client = AppClientProcess(context, proxy.port)
         try:
-            chat_client.wait_for("Enter your nickname")
+            app_client.wait_for("Enter your nickname")
             proxy.stall = True
             proxy.drop_all()
-            chat_client.wait_for("reconnecting")
+            app_client.wait_for("reconnecting")
 
             # 1초 뒤 시작한 재접속이 업그레이드 응답을 기다리는 동안 나감
             time.sleep(2)
-            check("Failed to connect" not in chat_client.output, "reconnect attempt ended too early")
+            check("Failed to connect" not in app_client.output, "reconnect attempt ended too early")
             start = time.time()
-            chat_client.type("")
-            check(chat_client.wait_exit() == 0, "client exited with an error")
+            app_client.type("")
+            check(app_client.wait_exit() == 0, "client exited with an error")
             elapsed = time.time() - start
             check(elapsed <= 2, f"client took {elapsed:.1f}s to quit")
-            chat_client.wait_for(": canceled")
+            app_client.wait_for(": canceled")
         finally:
-            chat_client.kill()
+            app_client.kill()
 
 
 def accept_and_disconnect(listener, reason=None):
@@ -588,26 +588,26 @@ def client_disconnect_reason(port, context):
     quiet = {"log": {"engine": {"console": {"level": "error"}}, "app": {"console": {"level": "error"}}}}
     with socket.create_server(("127.0.0.1", 0)) as listener:
         listener.settimeout(5)
-        chat_client = ChatClientProcess(context, listener.getsockname()[1], quiet)
+        app_client = AppClientProcess(context, listener.getsockname()[1], quiet)
         try:
             accept_and_disconnect(listener, REASON_SERVER_SHUTDOWN)
-            chat_client.wait_for("Disconnected from server (server shutdown), reconnecting...")
+            app_client.wait_for("Disconnected from server (server shutdown), reconnecting...")
 
             # 이전 연결의 이유가 남아 있지 않아야 함
             accept_and_disconnect(listener)
-            chat_client.wait_for("Disconnected from server, reconnecting...")
+            app_client.wait_for("Disconnected from server, reconnecting...")
 
             accept_and_disconnect(listener, REASON_KICKED)
-            chat_client.wait_for("Disconnected from server (kicked), press Enter to exit")
+            app_client.wait_for("Disconnected from server (kicked), press Enter to exit")
 
             # 재접속한다면 1초 뒤에 접속함
             reconnected, _, _ = select.select([listener], [], [], 2)
             check(not reconnected, "client reconnected after being kicked")
 
-            chat_client.type("")
-            check(chat_client.wait_exit() == 0, "client exited with an error")
+            app_client.type("")
+            check(app_client.wait_exit() == 0, "client exited with an error")
         finally:
-            chat_client.kill()
+            app_client.kill()
 
 
 def load_test(port, context):

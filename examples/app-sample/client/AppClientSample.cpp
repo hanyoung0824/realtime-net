@@ -1,4 +1,4 @@
-#include "ChatClient.hpp"
+#include "AppClientSample.hpp"
 
 #include "ClientToServer.hpp"
 
@@ -7,14 +7,14 @@
 #include <string>
 #include <utility>
 
-ChatClient::ChatClient(std::string configPath) : Client(std::move(configPath), protocolVersion)
+AppClientSample::AppClientSample(std::string configPath) : Client(std::move(configPath), protocolVersion)
 {
     registerHandler<s2c::ChatNotify>([this](const s2c::ChatNotify &packet) { handleChatNotify(packet); });
     registerHandler<s2c::SetNicknameResult>(
         [this](const s2c::SetNicknameResult &packet) { handleSetNicknameResult(packet); });
 }
 
-ChatClient::~ChatClient()
+AppClientSample::~AppClientSample()
 {
     // 빈 줄이나 입력 끝을 받아 quit()한 뒤라 입력 스레드는 이미 끝남
     if (m_inputThread.joinable())
@@ -23,7 +23,7 @@ ChatClient::~ChatClient()
     }
 }
 
-void ChatClient::onUpdate()
+void AppClientSample::onUpdate()
 {
     for (const std::string &line : takeInputLines())
     {
@@ -38,7 +38,7 @@ void ChatClient::onUpdate()
     }
 }
 
-void ChatClient::onConnected()
+void AppClientSample::onConnected()
 {
     if (m_inputThread.joinable())
     {
@@ -49,7 +49,7 @@ void ChatClient::onConnected()
     m_inputThread = std::thread([this] { readInput(); });
 }
 
-void ChatClient::readInput()
+void AppClientSample::readInput()
 {
     std::string line;
 
@@ -71,7 +71,7 @@ void ChatClient::readInput()
     m_inputLines.emplace_back();
 }
 
-std::vector<std::string> ChatClient::takeInputLines()
+std::vector<std::string> AppClientSample::takeInputLines()
 {
     const std::lock_guard lock(m_inputMutex);
     std::vector<std::string> lines(std::make_move_iterator(m_inputLines.begin()),
@@ -80,7 +80,7 @@ std::vector<std::string> ChatClient::takeInputLines()
     return lines;
 }
 
-void ChatClient::handleInputLine(const std::string &line)
+void AppClientSample::handleInputLine(const std::string &line)
 {
     if (!isConnected())
     {
@@ -114,7 +114,7 @@ void ChatClient::handleInputLine(const std::string &line)
     send(packet);
 }
 
-void ChatClient::onDisconnected(const realtimenet::DisconnectInfo &info)
+void AppClientSample::onDisconnected(const realtimenet::DisconnectInfo &info)
 {
     if (m_quitting)
     {
@@ -131,23 +131,23 @@ void ChatClient::onDisconnected(const realtimenet::DisconnectInfo &info)
     std::cout << (info.willReconnect ? ", reconnecting...\n" : ", press Enter to exit\n") << std::flush;
 }
 
-void ChatClient::onSessionResumed()
+void AppClientSample::onSessionResumed()
 {
     std::cout << "Reconnected\n" << std::flush;
 }
 
-void ChatClient::onSessionLost()
+void AppClientSample::onSessionLost()
 {
     m_state.clear();
     std::cout << "Reconnected, but the session has ended. Enter your nickname:\n" << std::flush;
 }
 
-void ChatClient::handleChatNotify(const s2c::ChatNotify &packet)
+void AppClientSample::handleChatNotify(const s2c::ChatNotify &packet)
 {
     std::cout << '[' << packet.sender << "] " << packet.message << '\n' << std::flush;
 }
 
-void ChatClient::handleSetNicknameResult(const s2c::SetNicknameResult &packet)
+void AppClientSample::handleSetNicknameResult(const s2c::SetNicknameResult &packet)
 {
     switch (packet.result)
     {
