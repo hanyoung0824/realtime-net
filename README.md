@@ -18,17 +18,27 @@ Claude Code로 구현해 나가는 C++ 실시간 네트워크 엔진입니다.
 ## 구조
 
 ```
-include/realtimenet/ 공개 헤더 (응용이 include)
-src/
-├── utility/         설정, 로그
-├── network/         패킷, 연결, 전송 방식(TcpStream, WebSocketStream), 하트비트
-├── server/          접속 수락, 연결 목록, 접속 제한, 세션
-└── client/          접속, 재접속, 이벤트 큐
+utility/             설정, 로그
+packet/              패킷 정의와 읽기, 쓰기 (응용 protocol이 씀)
+network/             연결, 전송 방식(TcpStream, WebSocketStream), 하트비트
+server/              접속 수락, 연결 목록, 접속 제한, 세션
+client/              접속, 재접속, 이벤트 큐
 examples/app-sample/ 엔진으로 만든 채팅 서버, 콘솔 클라이언트, 부하 테스트
 tests/               채팅 서버를 띄워 엔진 동작을 확인하는 시나리오 테스트 (Python)
 ```
 
-전송 방식의 차이는 `src/network/TcpStream.hpp`와 `src/network/WebSocketStream.hpp`에만 있고,
+모듈 폴더마다 헤더를 공개 범위별로 세 칸에 나눕니다.
+
+| 칸 | 누가 볼 수 있나 | include 예 |
+|---|---|---|
+| `include/realtimenet/<모듈>/` | 응용 (타깃 `realtimenet::<모듈>`을 링크하면) | `"realtimenet/server/Session.hpp"` |
+| `internal/realtimenet/<모듈>/internal/` | 엔진의 다른 모듈 (`realtime_net_<모듈>_internal`을 링크하면) | `"realtimenet/network/internal/StreamConnection.hpp"` |
+| `src/` | 같은 모듈의 소스만 | `"SessionManager.hpp"` |
+
+서버만 링크한 응용에는 클라이언트 헤더와 엔진 내부 헤더가 include 경로에 없어서 include하면 바로 컴파일 오류가 납니다.
+`src/` 밖의 헤더는 항상 전체 경로로 include하므로 include 줄만 봐도 어느 모듈의 어느 칸인지 알 수 있습니다.
+
+전송 방식의 차이는 `network/internal/realtimenet/network/internal/TcpStream.hpp`와 `WebSocketStream.hpp`에만 있고,
 연결과 전송 계층은 이 둘을 템플릿 인자로 받아 같은 코드를 씁니다.
 
 ## 패킷 형식

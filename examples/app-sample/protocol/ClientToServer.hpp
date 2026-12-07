@@ -1,9 +1,9 @@
 #pragma once
 
 #include "Protocol.hpp"
-#include "realtimenet/network/packet/Packet.hpp"
-#include "realtimenet/network/packet/PacketReader.hpp"
-#include "realtimenet/network/packet/PacketWriter.hpp"
+#include "realtimenet/packet/Packet.hpp"
+#include "realtimenet/packet/PacketReader.hpp"
+#include "realtimenet/packet/PacketWriter.hpp"
 
 #include <string>
 #include <utility>
