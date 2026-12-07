@@ -1,9 +1,9 @@
 #include "ServerConnection.hpp"
 
-#include "realtimenet/network/internal/ConnectionEvents.hpp"
-#include "realtimenet/network/internal/ControlPackets.hpp"
-#include "realtimenet/network/internal/PacketRouter.hpp"
-#include "realtimenet/utility/internal/EngineLog.hpp"
+#include "realtimenet/network/ConnectionEvents.hpp"
+#include "realtimenet/network/ControlPackets.hpp"
+#include "realtimenet/network/PacketRouter.hpp"
+#include "realtimenet/utility/EngineLog.hpp"
 
 #include <cstdint>
 #include <span>

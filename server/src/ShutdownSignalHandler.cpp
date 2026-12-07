@@ -1,6 +1,6 @@
 #include "ShutdownSignalHandler.hpp"
 
-#include "realtimenet/utility/internal/EngineLog.hpp"
+#include "realtimenet/utility/EngineLog.hpp"
 
 #include <csignal>
 

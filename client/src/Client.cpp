@@ -6,11 +6,11 @@
 #include "NetworkThread.hpp"
 #include "ReconnectTimer.hpp"
 #include "ServerConnection.hpp"
-#include "realtimenet/network/internal/ControlPackets.hpp"
-#include "realtimenet/network/internal/PacketRouter.hpp"
-#include "realtimenet/utility/internal/ConfigPath.hpp"
-#include "realtimenet/utility/internal/EngineLog.hpp"
-#include "realtimenet/utility/internal/Logger.hpp"
+#include "realtimenet/network/ControlPackets.hpp"
+#include "realtimenet/network/PacketRouter.hpp"
+#include "realtimenet/utility/ConfigPath.hpp"
+#include "realtimenet/utility/EngineLog.hpp"
+#include "realtimenet/utility/Logger.hpp"
 
 #include <boost/asio/any_io_executor.hpp>
 

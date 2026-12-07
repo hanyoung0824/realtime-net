@@ -4,7 +4,7 @@
 #include "realtimenet/client/ClientSettings.hpp"
 #include "realtimenet/network/Connection.hpp"
 #include "realtimenet/network/DisconnectReason.hpp"
-#include "realtimenet/network/internal/Heartbeat.hpp"
+#include "realtimenet/network/Heartbeat.hpp"
 #include "realtimenet/packet/PacketReader.hpp"
 
 #include <boost/asio/any_io_executor.hpp>

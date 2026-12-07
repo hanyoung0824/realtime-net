@@ -2,7 +2,7 @@
 
 #include "realtimenet/network/Connection.hpp"
 #include "realtimenet/network/HeartbeatSettings.hpp"
-#include "realtimenet/network/internal/NetworkStats.hpp"
+#include "realtimenet/network/NetworkStats.hpp"
 
 #include <boost/asio.hpp>
 

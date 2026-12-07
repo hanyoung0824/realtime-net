@@ -1,6 +1,6 @@
-#include "realtimenet/utility/internal/Logger.hpp"
+#include "realtimenet/utility/Logger.hpp"
 
-#include "realtimenet/utility/internal/EngineLog.hpp"
+#include "realtimenet/utility/EngineLog.hpp"
 
 #include <spdlog/async_logger.h>
 #include <spdlog/details/thread_pool.h>

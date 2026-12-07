@@ -3,7 +3,7 @@
 #include "realtimenet/network/Connection.hpp"
 #include "realtimenet/network/DisconnectReason.hpp"
 #include "realtimenet/network/HeartbeatSettings.hpp"
-#include "realtimenet/network/internal/PacketHeader.hpp"
+#include "realtimenet/network/PacketHeader.hpp"
 #include "realtimenet/packet/PacketReader.hpp"
 
 #include <cstdint>

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "realtimenet/network/internal/NetworkStats.hpp"
+#include "realtimenet/network/NetworkStats.hpp"
 
 #include <chrono>
 #include <cstddef>

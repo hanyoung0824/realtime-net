@@ -1,9 +1,9 @@
 #include "ConnectionRegistry.hpp"
 
-#include "realtimenet/network/internal/ControlPackets.hpp"
-#include "realtimenet/network/internal/TcpStream.hpp"
-#include "realtimenet/network/internal/WebSocketStream.hpp"
-#include "realtimenet/utility/internal/EngineLog.hpp"
+#include "realtimenet/network/ControlPackets.hpp"
+#include "realtimenet/network/TcpStream.hpp"
+#include "realtimenet/network/WebSocketStream.hpp"
+#include "realtimenet/utility/EngineLog.hpp"
 
 #include <boost/asio.hpp>
 

@@ -2,7 +2,7 @@
 
 #include "realtimenet/network/Connection.hpp"
 #include "realtimenet/network/PacketDispatcher.hpp"
-#include "realtimenet/network/internal/PacketHeader.hpp"
+#include "realtimenet/network/PacketHeader.hpp"
 #include "realtimenet/packet/PacketReader.hpp"
 
 #include <cstddef>

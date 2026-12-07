@@ -1,8 +1,8 @@
 #pragma once
 
 #include "realtimenet/network/Connection.hpp"
-#include "realtimenet/network/internal/ConnectionEvents.hpp"
-#include "realtimenet/network/internal/ConnectionOptions.hpp"
+#include "realtimenet/network/ConnectionEvents.hpp"
+#include "realtimenet/network/ConnectionOptions.hpp"
 
 #include <boost/asio.hpp>
 

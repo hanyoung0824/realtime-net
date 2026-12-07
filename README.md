@@ -32,13 +32,13 @@ tests/               채팅 서버를 띄워 엔진 동작을 확인하는 시�
 | 칸 | 누가 볼 수 있나 | include 예 |
 |---|---|---|
 | `include/realtimenet/<모듈>/` | 응용 (타깃 `realtimenet::<모듈>`을 링크하면) | `"realtimenet/server/Session.hpp"` |
-| `internal/realtimenet/<모듈>/internal/` | 엔진의 다른 모듈 (`realtime_net_<모듈>_internal`을 링크하면) | `"realtimenet/network/internal/StreamConnection.hpp"` |
+| `internal/realtimenet/<모듈>/` | 엔진의 다른 모듈 (`realtime_net_<모듈>_internal`을 링크하면) | `"realtimenet/network/StreamConnection.hpp"` |
 | `src/` | 같은 모듈의 소스만 | `"SessionManager.hpp"` |
 
 서버만 링크한 응용에는 클라이언트 헤더와 엔진 내부 헤더가 include 경로에 없어서 include하면 바로 컴파일 오류가 납니다.
-`src/` 밖의 헤더는 항상 전체 경로로 include하므로 include 줄만 봐도 어느 모듈의 어느 칸인지 알 수 있습니다.
+`src/` 밖의 헤더는 항상 전체 경로로 include하므로 include 줄만 봐도 어느 모듈의 헤더인지 알 수 있습니다.
 
-전송 방식의 차이는 `network/internal/realtimenet/network/internal/TcpStream.hpp`와 `WebSocketStream.hpp`에만 있고,
+전송 방식의 차이는 `network/internal/realtimenet/network/TcpStream.hpp`와 `WebSocketStream.hpp`에만 있고,
 연결과 전송 계층은 이 둘을 템플릿 인자로 받아 같은 코드를 씁니다.
 
 ## 패킷 형식

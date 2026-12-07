@@ -1,9 +1,9 @@
 #pragma once
 
 #include "ServerTransport.hpp"
+#include "realtimenet/network/ConnectionEvents.hpp"
 #include "realtimenet/network/DisconnectReason.hpp"
-#include "realtimenet/network/internal/ConnectionEvents.hpp"
-#include "realtimenet/network/internal/NetworkStats.hpp"
+#include "realtimenet/network/NetworkStats.hpp"
 #include "realtimenet/packet/PacketReader.hpp"
 #include "realtimenet/server/ServerSettings.hpp"
 

@@ -1,8 +1,8 @@
 #pragma once
 
 #include "ServerTransport.hpp"
-#include "realtimenet/network/internal/ConnectionEvents.hpp"
-#include "realtimenet/network/internal/NetworkStats.hpp"
+#include "realtimenet/network/ConnectionEvents.hpp"
+#include "realtimenet/network/NetworkStats.hpp"
 #include "realtimenet/server/ServerSettings.hpp"
 
 #include <boost/asio/any_io_executor.hpp>

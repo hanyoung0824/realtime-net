@@ -1,4 +1,4 @@
-#include "realtimenet/utility/internal/SettingsReader.hpp"
+#include "realtimenet/utility/SettingsReader.hpp"
 
 #include <nlohmann/json.hpp>
 

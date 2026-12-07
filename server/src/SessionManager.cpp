@@ -1,7 +1,7 @@
 #include "SessionManager.hpp"
 
-#include "realtimenet/network/internal/ControlPackets.hpp"
-#include "realtimenet/utility/internal/EngineLog.hpp"
+#include "realtimenet/network/ControlPackets.hpp"
+#include "realtimenet/utility/EngineLog.hpp"
 
 #include <cstdint>
 #include <iomanip>

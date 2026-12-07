@@ -1,6 +1,6 @@
 #include "ReconnectTimer.hpp"
 
-#include "realtimenet/utility/internal/EngineLog.hpp"
+#include "realtimenet/utility/EngineLog.hpp"
 
 #include <algorithm>
 

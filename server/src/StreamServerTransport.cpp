@@ -1,8 +1,8 @@
 #include "StreamServerTransport.hpp"
 
-#include "realtimenet/network/internal/TcpStream.hpp"
-#include "realtimenet/network/internal/WebSocketStream.hpp"
-#include "realtimenet/utility/internal/EngineLog.hpp"
+#include "realtimenet/network/TcpStream.hpp"
+#include "realtimenet/network/WebSocketStream.hpp"
+#include "realtimenet/utility/EngineLog.hpp"
 
 #include <chrono>
 

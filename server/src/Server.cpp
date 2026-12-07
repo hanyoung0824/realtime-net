@@ -4,12 +4,12 @@
 #include "ServerMonitor.hpp"
 #include "SessionManager.hpp"
 #include "ShutdownSignalHandler.hpp"
-#include "realtimenet/network/internal/ConnectionEvents.hpp"
-#include "realtimenet/network/internal/ControlPackets.hpp"
-#include "realtimenet/network/internal/PacketRouter.hpp"
-#include "realtimenet/utility/internal/ConfigPath.hpp"
-#include "realtimenet/utility/internal/EngineLog.hpp"
-#include "realtimenet/utility/internal/Logger.hpp"
+#include "realtimenet/network/ConnectionEvents.hpp"
+#include "realtimenet/network/ControlPackets.hpp"
+#include "realtimenet/network/PacketRouter.hpp"
+#include "realtimenet/utility/ConfigPath.hpp"
+#include "realtimenet/utility/EngineLog.hpp"
+#include "realtimenet/utility/Logger.hpp"
 
 #include <boost/asio/io_context.hpp>
 #include <boost/asio/post.hpp>

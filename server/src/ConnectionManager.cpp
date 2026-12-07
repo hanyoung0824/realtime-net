@@ -1,10 +1,10 @@
 #include "ConnectionManager.hpp"
 
 #include "ServerTransportFactory.hpp"
-#include "realtimenet/network/internal/ControlPackets.hpp"
-#include "realtimenet/network/internal/Heartbeat.hpp"
+#include "realtimenet/network/ControlPackets.hpp"
+#include "realtimenet/network/Heartbeat.hpp"
+#include "realtimenet/utility/EngineLog.hpp"
 #include "realtimenet/utility/TokenBucket.hpp"
-#include "realtimenet/utility/internal/EngineLog.hpp"
 
 #include <boost/asio/steady_timer.hpp>
 

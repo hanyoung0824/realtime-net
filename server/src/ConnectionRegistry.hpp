@@ -1,9 +1,9 @@
 #pragma once
 
 #include "ServerTransport.hpp"
-#include "realtimenet/network/internal/ConnectionEvents.hpp"
-#include "realtimenet/network/internal/ConnectionOptions.hpp"
-#include "realtimenet/network/internal/StreamConnection.hpp"
+#include "realtimenet/network/ConnectionEvents.hpp"
+#include "realtimenet/network/ConnectionOptions.hpp"
+#include "realtimenet/network/StreamConnection.hpp"
 
 #include <chrono>
 #include <cstddef>

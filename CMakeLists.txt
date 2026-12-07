@@ -10,7 +10,7 @@ find_package(Threads REQUIRED)
 # 모듈: utility, packet ← network ← server, client
 # 모듈마다 폴더 하나에 공개 범위별로 세 칸을 둠
 #   include/realtimenet/<모듈>/            응용에 공개. 타깃 realtimenet::<모듈>을 링크하면 보임
-#   internal/realtimenet/<모듈>/internal/  엔진의 다른 모듈에만 공개. realtime_net_<모듈>_internal을 링크해야 보임
+#   internal/realtimenet/<모듈>/           엔진의 다른 모듈에만 공개. realtime_net_<모듈>_internal을 링크해야 보임
 #   src/                                   이 모듈 안에서만. 같은 폴더의 .cpp만 include
 # include는 src/ 안의 헤더를 빼고 항상 "realtimenet/<모듈>/..." 전체 경로로 씀
 # 응용은 protocol이 realtimenet::packet, 서버가 realtimenet::server, 클라이언트가 realtimenet::client만 링크
@@ -61,10 +61,10 @@ realtime_net_add_module(utility
 	${CMAKE_CURRENT_SOURCE_DIR}/utility/include/realtimenet/utility/Log.hpp
 	${CMAKE_CURRENT_SOURCE_DIR}/utility/include/realtimenet/utility/LogSettings.hpp
 	${CMAKE_CURRENT_SOURCE_DIR}/utility/include/realtimenet/utility/TokenBucket.hpp
-	${CMAKE_CURRENT_SOURCE_DIR}/utility/internal/realtimenet/utility/internal/ConfigPath.hpp
-	${CMAKE_CURRENT_SOURCE_DIR}/utility/internal/realtimenet/utility/internal/EngineLog.hpp
-	${CMAKE_CURRENT_SOURCE_DIR}/utility/internal/realtimenet/utility/internal/Logger.hpp
-	${CMAKE_CURRENT_SOURCE_DIR}/utility/internal/realtimenet/utility/internal/SettingsReader.hpp
+	${CMAKE_CURRENT_SOURCE_DIR}/utility/internal/realtimenet/utility/ConfigPath.hpp
+	${CMAKE_CURRENT_SOURCE_DIR}/utility/internal/realtimenet/utility/EngineLog.hpp
+	${CMAKE_CURRENT_SOURCE_DIR}/utility/internal/realtimenet/utility/Logger.hpp
+	${CMAKE_CURRENT_SOURCE_DIR}/utility/internal/realtimenet/utility/SettingsReader.hpp
 	${CMAKE_CURRENT_SOURCE_DIR}/utility/src/ConfigPath.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/utility/src/JsonConfig.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/utility/src/LogSettings.cpp
@@ -95,16 +95,16 @@ realtime_net_add_module(network
 	${CMAKE_CURRENT_SOURCE_DIR}/network/include/realtimenet/network/HeartbeatSettings.hpp
 	${CMAKE_CURRENT_SOURCE_DIR}/network/include/realtimenet/network/PacketDispatcher.hpp
 	${CMAKE_CURRENT_SOURCE_DIR}/network/include/realtimenet/network/TransportType.hpp
-	${CMAKE_CURRENT_SOURCE_DIR}/network/internal/realtimenet/network/internal/ConnectionEvents.hpp
-	${CMAKE_CURRENT_SOURCE_DIR}/network/internal/realtimenet/network/internal/ConnectionOptions.hpp
-	${CMAKE_CURRENT_SOURCE_DIR}/network/internal/realtimenet/network/internal/ControlPackets.hpp
-	${CMAKE_CURRENT_SOURCE_DIR}/network/internal/realtimenet/network/internal/Heartbeat.hpp
-	${CMAKE_CURRENT_SOURCE_DIR}/network/internal/realtimenet/network/internal/NetworkStats.hpp
-	${CMAKE_CURRENT_SOURCE_DIR}/network/internal/realtimenet/network/internal/PacketHeader.hpp
-	${CMAKE_CURRENT_SOURCE_DIR}/network/internal/realtimenet/network/internal/PacketRouter.hpp
-	${CMAKE_CURRENT_SOURCE_DIR}/network/internal/realtimenet/network/internal/StreamConnection.hpp
-	${CMAKE_CURRENT_SOURCE_DIR}/network/internal/realtimenet/network/internal/TcpStream.hpp
-	${CMAKE_CURRENT_SOURCE_DIR}/network/internal/realtimenet/network/internal/WebSocketStream.hpp
+	${CMAKE_CURRENT_SOURCE_DIR}/network/internal/realtimenet/network/ConnectionEvents.hpp
+	${CMAKE_CURRENT_SOURCE_DIR}/network/internal/realtimenet/network/ConnectionOptions.hpp
+	${CMAKE_CURRENT_SOURCE_DIR}/network/internal/realtimenet/network/ControlPackets.hpp
+	${CMAKE_CURRENT_SOURCE_DIR}/network/internal/realtimenet/network/Heartbeat.hpp
+	${CMAKE_CURRENT_SOURCE_DIR}/network/internal/realtimenet/network/NetworkStats.hpp
+	${CMAKE_CURRENT_SOURCE_DIR}/network/internal/realtimenet/network/PacketHeader.hpp
+	${CMAKE_CURRENT_SOURCE_DIR}/network/internal/realtimenet/network/PacketRouter.hpp
+	${CMAKE_CURRENT_SOURCE_DIR}/network/internal/realtimenet/network/StreamConnection.hpp
+	${CMAKE_CURRENT_SOURCE_DIR}/network/internal/realtimenet/network/TcpStream.hpp
+	${CMAKE_CURRENT_SOURCE_DIR}/network/internal/realtimenet/network/WebSocketStream.hpp
 	${CMAKE_CURRENT_SOURCE_DIR}/network/src/ControlPackets.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/network/src/Heartbeat.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/network/src/PacketRouter.cpp

@@ -1,4 +1,4 @@
-#include "realtimenet/network/internal/ControlPackets.hpp"
+#include "realtimenet/network/ControlPackets.hpp"
 
 #include "realtimenet/packet/PacketWriter.hpp"
 

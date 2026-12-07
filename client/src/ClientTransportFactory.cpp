@@ -1,8 +1,8 @@
 #include "ClientTransportFactory.hpp"
 
 #include "StreamClientTransport.hpp"
-#include "realtimenet/network/internal/TcpStream.hpp"
-#include "realtimenet/network/internal/WebSocketStream.hpp"
+#include "realtimenet/network/TcpStream.hpp"
+#include "realtimenet/network/WebSocketStream.hpp"
 
 namespace realtimenet
 {

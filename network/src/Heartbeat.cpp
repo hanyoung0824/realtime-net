@@ -1,6 +1,6 @@
-#include "realtimenet/network/internal/Heartbeat.hpp"
+#include "realtimenet/network/Heartbeat.hpp"
 
-#include "realtimenet/utility/internal/EngineLog.hpp"
+#include "realtimenet/utility/EngineLog.hpp"
 
 #include <chrono>
 #include <utility>
