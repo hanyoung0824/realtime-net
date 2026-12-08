@@ -1,7 +1,7 @@
 """채팅 서버 시나리오 테스트. CTest가 시나리오마다 따로 부름.
 
 사용법: server_tests.py --server <server 실행 파일> --base-config <server-config.jsonc> [--transport tcp|websocket]
-    [--loadtest <loadtest 실행 파일>] [--client <client 실행 파일> --client-config <client-config.jsonc>] <시나리오>
+    [--client <client 실행 파일> --client-config <client-config.jsonc>] <시나리오>
 
 시나리오마다 기본 설정에 바꿀 값만 덮어 임시 설정 파일을 만들고, 빈 포트로 서버를 띄움.
 끝나면 서버를 정상 종료시키고(SIGINT, Windows는 강제 종료) 종료 코드를 확인함.
@@ -23,7 +23,7 @@ import threading
 import time
 
 # 통신 형식을 그대로 베낀 값. 테스트는 프로토콜을 직접 다루므로 C++ 헤더를 쓰지 않음
-# 앱 examples/app-sample/protocol/Protocol.hpp, 엔진 network/internal/realtimenet/network/PacketHeader.hpp와 network/include/realtimenet/network/DisconnectReason.hpp가 바뀌면 함께 고침
+# 앱 tests/app/protocol/Protocol.hpp, 엔진 network/internal/realtimenet/network/PacketHeader.hpp와 network/include/realtimenet/network/DisconnectReason.hpp가 바뀌면 함께 고침
 CHAT, CHAT_NOTIFY, SET_NICKNAME, SET_NICKNAME_RESULT = 1, 2, 3, 4
 CONTROL_PACKET_ID, PING, CLIENT_HELLO, DISCONNECT, LOGOUT = 0, 2, 8, 9, 10
 ENGINE_PROTOCOL_VERSION, APP_PROTOCOL_VERSION = 1, 1
@@ -610,20 +610,13 @@ def client_disconnect_reason(port, context):
             app_client.kill()
 
 
-def load_test(port, context):
-    check(context.loadtest is not None, "--loadtest is required")
-    result = subprocess.run([context.loadtest, "--port", str(port), "--clients", "50", "--messages", "20",
-                             "--interval-ms", "50", "--timeout-s", "30"], capture_output=True, text=True)
-    check(result.returncode == 0, "load test failed:\n" + result.stdout + result.stderr)
-
-
-LOAD_LIMITS = {"engine": {"receiveLimit": {"packetsPerSecond": 100000}}}
+HIGH_RECEIVE_LIMIT = {"engine": {"receiveLimit": {"packetsPerSecond": 100000}}}
 
 SCENARIOS = {
     "chat": ({}, chat),
     "receive_limit": ({}, receive_limit),
     "heartbeat": ({"engine": {"heartbeat": {"intervalSeconds": 1, "timeoutSeconds": 3}}}, heartbeat),
-    "send_queue_limit": (LOAD_LIMITS, send_queue_limit),
+    "send_queue_limit": (HIGH_RECEIVE_LIMIT, send_queue_limit),
     "shutdown": ({}, shutdown),
     "force_shutdown": ({}, force_shutdown),
     "login_timeout": ({"engine": {"loginTimeoutSeconds": 1}}, login_timeout),
@@ -634,7 +627,6 @@ SCENARIOS = {
     "quit_while_connecting": ({}, quit_while_connecting),
     "quit_while_handshaking": ({}, quit_while_handshaking),
     "client_disconnect_reason": ({}, client_disconnect_reason),
-    "load": (LOAD_LIMITS, load_test),
 }
 
 
@@ -712,7 +704,6 @@ class ServerProcess:
 class Context:
     def __init__(self, server, args, directory):
         self.server = server
-        self.loadtest = args.loadtest
         self.client = args.client
         self.client_config = args.client_config
         self.directory = directory
@@ -733,7 +724,6 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--server", required=True)
     parser.add_argument("--base-config", required=True)
-    parser.add_argument("--loadtest")
     parser.add_argument("--client")
     parser.add_argument("--client-config")
     parser.add_argument("--transport", choices=["tcp", "websocket"], default="tcp")

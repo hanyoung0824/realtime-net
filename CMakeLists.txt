@@ -179,15 +179,11 @@ target_link_libraries(realtime_net_client
 )
 target_precompile_headers(realtime_net_client PRIVATE ${PCH_HEADERS})
 
-# 예제와 서버 시나리오 테스트. 이 저장소를 직접 빌드할 때만 기본으로 켜고, add_subdirectory()로 가져가면 끔
-option(REALTIME_NET_BUILD_EXAMPLES "Build the app sample (chat server, client, loadtest)" ${PROJECT_IS_TOP_LEVEL})
-option(REALTIME_NET_BUILD_TESTS "Register server scenario tests (needs Python 3 and the examples)" ${PROJECT_IS_TOP_LEVEL})
-
-if(REALTIME_NET_BUILD_EXAMPLES)
-	add_subdirectory(examples/app-sample)
-endif()
+# 서버 시나리오 테스트(테스트용 채팅 서버, 클라이언트 포함). 이 저장소를 직접 빌드할 때만 기본으로 켜고, add_subdirectory()로 가져가면 끔
+option(REALTIME_NET_BUILD_TESTS "Build the test chat app and register server scenario tests (needs Python 3)" ${PROJECT_IS_TOP_LEVEL})
 
 if(REALTIME_NET_BUILD_TESTS)
 	enable_testing()
+	add_subdirectory(tests/app)
 	add_subdirectory(tests)
 endif()

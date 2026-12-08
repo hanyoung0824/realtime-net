@@ -23,8 +23,8 @@ packet/              패킷 정의와 읽기, 쓰기 (응용 protocol이 씀)
 network/             연결, 전송 방식(TcpStream, WebSocketStream), 하트비트
 server/              접속 수락, 연결 목록, 접속 제한, 세션
 client/              접속, 재접속, 이벤트 큐
-examples/app-sample/ 엔진으로 만든 채팅 서버, 콘솔 클라이언트, 부하 테스트
-tests/               채팅 서버를 띄워 엔진 동작을 확인하는 시나리오 테스트 (Python)
+tests/               테스트용 채팅 서버를 띄워 엔진 동작을 확인하는 시나리오 테스트 (Python)
+└── app/             시나리오 테스트가 쓰는 채팅 서버, 콘솔 클라이언트
 ```
 
 모듈 폴더마다 헤더를 공개 범위별로 세 칸에 나눕니다.
@@ -57,8 +57,8 @@ CMake(3.25 이상), C++20 컴파일러, vcpkg를 씁니다. 의존성(vcpkg가 �
 응용 프로젝트에서 `add_subdirectory()`로 추가한 뒤, 서버는 `realtimenet::server`, 클라이언트는 `realtimenet::client`,
 패킷 정의만 필요한 쪽은 `realtimenet::packet`을 링크합니다.
 
-이 저장소를 직접 빌드하면 예제와 테스트도 함께 빌드됩니다. `add_subdirectory()`로 가져가면 기본으로 꺼지며,
-`REALTIME_NET_BUILD_EXAMPLES`, `REALTIME_NET_BUILD_TESTS`로 바꿀 수 있습니다.
+이 저장소를 직접 빌드하면 테스트도 함께 빌드됩니다. `add_subdirectory()`로 가져가면 기본으로 꺼지며,
+`REALTIME_NET_BUILD_TESTS`로 바꿀 수 있습니다.
 
 ```
 export VCPKG_ROOT=<vcpkg 설치 경로>
@@ -70,23 +70,17 @@ ctest --test-dir build/linux-debug
 Windows에서는 `windows` 프리셋(Visual Studio 2026)과 `windows-debug` 빌드 프리셋을 씁니다.
 시나리오 테스트는 Python 3가 있으면 등록되고, 같은 시나리오를 TCP와 WebSocket으로 각각 돌립니다.
 
-## 예제 실행
+## 테스트용 채팅 앱 실행
 
-빌드하면 각 실행 파일 옆에 설정 파일이 복사됩니다. 인자를 주지 않으면 그 설정 파일(포트 12345, TCP)을 읽습니다.
-설정 파일은 `//` 주석을 쓸 수 있는 JSON(JSONC)이며, 항목마다 설명이 달려 있습니다.
-
-```
-build/linux-debug/examples/app-sample/server/server
-build/linux-debug/examples/app-sample/client/client      # 터미널마다 하나씩 띄워 닉네임을 입력하고 채팅
-```
-
-WebSocket으로 바꾸려면 `server-config.jsonc`와 `client-config.jsonc`의 `"transport"`를 둘 다 `"websocket"`으로 바꿉니다.
-부하 테스트는 수신 제한을 높인 설정으로 서버를 띄운 뒤 봇을 붙입니다.
+시나리오 테스트가 쓰는 채팅 서버와 클라이언트를 직접 띄워 볼 수 있습니다.
+빌드하면 각 실행 파일 옆에 설정 파일(포트 12345, TCP)이 복사되고, 인자를 주지 않으면 그 파일을 읽습니다.
 
 ```
-build/linux-debug/examples/app-sample/server/server build/linux-debug/examples/app-sample/loadtest/loadtest-server-config.jsonc
-build/linux-debug/examples/app-sample/loadtest/loadtest --clients 100 --messages 50
+build/linux-debug/tests/app/server/server
+build/linux-debug/tests/app/client/client      # 터미널마다 하나씩 띄워 닉네임을 입력하고 채팅
 ```
+
+이 엔진으로 만든 응용 예제와 부하 테스트는 [metaverse-engine](https://github.com/hanyoung0824/metaverse-engine)에 있습니다.
 
 ## 계획
 
