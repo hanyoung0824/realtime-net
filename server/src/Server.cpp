@@ -19,6 +19,7 @@
 #include <memory>
 #include <span>
 #include <string>
+#include <utility>
 
 namespace realtimenet
 {
@@ -249,6 +250,11 @@ namespace realtimenet
         }
 
         boost::asio::post(*m_ioContext, [this] { gracefulStop(); });
+    }
+
+    void Server::post(std::function<void()> task)
+    {
+        boost::asio::post(*m_ioContext, std::move(task));
     }
 
     void Server::gracefulStop()

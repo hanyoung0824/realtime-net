@@ -9,6 +9,7 @@
 
 #include <atomic>
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <optional>
 #include <string>
@@ -43,6 +44,10 @@ namespace realtimenet
         // 세션을 모두 끝내고 연결마다 ServerShutdown을 알리고 닫은 뒤 run()이 반환됨
         // 신호가 한 번 더 오면 연결이 닫히기를 기다리지 않고 바로 반환됨
         void stop();
+
+        // 어느 스레드에서든 호출 가능. task를 네트워크 스레드에서 실행함 (DB 스레드 등이 결과를 넘길 때 씀)
+        // run()이 끝난 뒤에 넣은 일은 실행되지 않고 버려짐. task가 던진 예외는 잡지 않으므로 abort()로 이어짐
+        void post(std::function<void()> task);
 
     protected:
         // configPath는 설정 파일 경로. 비어 있으면 실행 파일 옆의 server-config.jsonc
