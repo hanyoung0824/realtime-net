@@ -57,11 +57,11 @@ endfunction()
 
 # utility
 realtime_net_add_module(utility
+	${CMAKE_CURRENT_SOURCE_DIR}/utility/include/realtimenet/utility/ConfigPath.hpp
 	${CMAKE_CURRENT_SOURCE_DIR}/utility/include/realtimenet/utility/JsonConfig.hpp
 	${CMAKE_CURRENT_SOURCE_DIR}/utility/include/realtimenet/utility/Log.hpp
 	${CMAKE_CURRENT_SOURCE_DIR}/utility/include/realtimenet/utility/LogSettings.hpp
 	${CMAKE_CURRENT_SOURCE_DIR}/utility/include/realtimenet/utility/TokenBucket.hpp
-	${CMAKE_CURRENT_SOURCE_DIR}/utility/internal/realtimenet/utility/ConfigPath.hpp
 	${CMAKE_CURRENT_SOURCE_DIR}/utility/internal/realtimenet/utility/EngineLog.hpp
 	${CMAKE_CURRENT_SOURCE_DIR}/utility/internal/realtimenet/utility/Logger.hpp
 	${CMAKE_CURRENT_SOURCE_DIR}/utility/internal/realtimenet/utility/SettingsReader.hpp
