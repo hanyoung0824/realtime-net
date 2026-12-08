@@ -18,6 +18,14 @@ namespace realtimenet
         m_buffer.push_back(static_cast<std::uint8_t>(value >> 8));
     }
 
+    void PacketWriter::writeUInt64(std::uint64_t value)
+    {
+        for (int shift = 0; shift < 64; shift += 8)
+        {
+            m_buffer.push_back(static_cast<std::uint8_t>((value >> shift) & 0xFF));
+        }
+    }
+
     void PacketWriter::writeString(std::string_view value)
     {
         if (value.size() > std::numeric_limits<std::uint16_t>::max())

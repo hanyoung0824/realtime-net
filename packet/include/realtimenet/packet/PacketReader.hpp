@@ -13,6 +13,7 @@ namespace realtimenet
         explicit PacketReader(std::span<const std::uint8_t> data);
 
         bool readUInt16(std::uint16_t &out);
+        bool readUInt64(std::uint64_t &out);
         bool readString(std::string &out);
 
         bool isEnd() const

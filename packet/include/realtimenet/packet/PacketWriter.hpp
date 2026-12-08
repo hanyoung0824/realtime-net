@@ -14,6 +14,8 @@ namespace realtimenet
 
         void writeUInt16(std::uint16_t value);
 
+        void writeUInt64(std::uint64_t value);
+
         void writeString(std::string_view value);
 
         // 헤더의 size를 채워 반환. 실패했거나 최대 크기를 넘으면 nullopt
