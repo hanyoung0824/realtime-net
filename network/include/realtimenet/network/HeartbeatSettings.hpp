@@ -9,8 +9,8 @@ namespace realtimenet
     // 양쪽 모두 timeout 동안 아무것도 받지 못하면 RST로 끊음. interval이 0이면 사용 안 함, timeout이 0이면 끊지 않음
     struct HeartbeatSettings
     {
-        std::chrono::seconds interval{};
-        std::chrono::seconds timeout{};
+        std::chrono::seconds interval{10};
+        std::chrono::seconds timeout{30};
 
         // 틀리면 이유를 담은 std::invalid_argument를 던짐
         void validate() const

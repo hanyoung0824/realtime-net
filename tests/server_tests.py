@@ -313,7 +313,7 @@ class AppClientProcess:
 
     def __init__(self, context, port, overrides=None):
         with open(context.client_config, encoding="utf-8") as file:
-            config = merge(load_jsonc(file), {"engine": {"transport": TRANSPORT, "port": port,
+            config = merge(load_jsonc(file), {"network": {"transport": TRANSPORT, "port": port,
                                                         "reconnectMaxDelaySeconds": 1}})
         config = merge(config, overrides or {})
         self.config_path = os.path.join(context.directory, "client-config.json")
@@ -584,8 +584,8 @@ def accept_and_disconnect(listener, reason=None):
 def client_disconnect_reason(port, context):
     # 서버가 알린 이유가 실제 클라이언트의 응용까지 가고, 이유에 따라 재접속 여부가 정해지는지 확인
     check(context.client is not None, "--client is required")
-    # 엔진 로그에도 이유가 나오고 안내 문장 중간에 끼어들 수 있어 끔
-    quiet = {"log": {"engine": {"console": {"level": "error"}}, "app": {"console": {"level": "error"}}}}
+    # 네트워크 로그에도 이유가 나오고 안내 문장 중간에 끼어들 수 있어 끔
+    quiet = {"log": {"network": {"console": {"level": "error"}}, "app": {"console": {"level": "error"}}}}
     with socket.create_server(("127.0.0.1", 0)) as listener:
         listener.settimeout(5)
         app_client = AppClientProcess(context, listener.getsockname()[1], quiet)
@@ -610,17 +610,17 @@ def client_disconnect_reason(port, context):
             app_client.kill()
 
 
-HIGH_RECEIVE_LIMIT = {"engine": {"receiveLimit": {"packetsPerSecond": 100000}}}
+HIGH_RECEIVE_LIMIT = {"network": {"receiveLimit": {"packetsPerSecond": 100000}}}
 
 SCENARIOS = {
     "chat": ({}, chat),
     "receive_limit": ({}, receive_limit),
-    "heartbeat": ({"engine": {"heartbeat": {"intervalSeconds": 1, "timeoutSeconds": 3}}}, heartbeat),
+    "heartbeat": ({"network": {"heartbeat": {"intervalSeconds": 1, "timeoutSeconds": 3}}}, heartbeat),
     "send_queue_limit": (HIGH_RECEIVE_LIMIT, send_queue_limit),
     "shutdown": ({}, shutdown),
     "force_shutdown": ({}, force_shutdown),
-    "login_timeout": ({"engine": {"loginTimeoutSeconds": 1}}, login_timeout),
-    "max_connections": ({"engine": {"maxConnections": 2}}, max_connections),
+    "login_timeout": ({"network": {"loginTimeoutSeconds": 1}}, login_timeout),
+    "max_connections": ({"network": {"maxConnections": 2}}, max_connections),
     "version_mismatch": ({}, version_mismatch),
     "logout": ({}, logout),
     "reconnect": ({}, reconnect),
@@ -736,8 +736,7 @@ def main():
     with open(args.base_config, encoding="utf-8") as file:
         config = merge(load_jsonc(file), overrides)
     port = free_port()
-    config["engine"]["port"] = port
-    config["engine"]["transport"] = TRANSPORT
+    config = merge(config, {"network": {"port": port, "transport": TRANSPORT}})
 
     with tempfile.TemporaryDirectory() as directory:
         config_path = os.path.join(directory, "server-config.json")

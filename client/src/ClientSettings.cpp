@@ -53,29 +53,36 @@ namespace realtimenet
 
         try
         {
-            const nlohmann::json &engine = file.at("engine");
-            const std::optional<TransportType> transport =
-                parseTransportType(engine.at("transport").get<std::string>());
+            const nlohmann::json &network = config::readSection(file, "network");
+            config::checkKeys(network, {"transport", "host", "port", "closeTimeoutSeconds", "connectTimeoutSeconds",
+                                        "reconnectMaxDelaySeconds", "tickIntervalMs"});
 
-            if (!transport)
+            if (network.contains("transport"))
             {
-                throw std::invalid_argument("transport must be one of: " + std::string(transportTypeNames));
+                const std::optional<TransportType> transport =
+                    parseTransportType(network.at("transport").get<std::string>());
+
+                if (!transport)
+                {
+                    throw std::invalid_argument("transport must be one of: " + std::string(transportTypeNames));
+                }
+
+                settings.transport = *transport;
             }
 
-            settings.transport = *transport;
-
-            settings.host = engine.at("host").get<std::string>();
-
-            settings.port = config::readPort(engine, "port");
-            settings.closeTimeout = config::readSeconds(engine, "closeTimeoutSeconds");
-            settings.connectTimeout = config::readSeconds(engine, "connectTimeoutSeconds");
-            settings.reconnectMaxDelay = config::readSeconds(engine, "reconnectMaxDelaySeconds");
-            settings.tickInterval = std::chrono::milliseconds(config::readPositive(engine, "tickIntervalMs"));
+            settings.host = config::readString(network, "host", settings.host);
+            settings.port = config::readPort(network, "port", settings.port);
+            settings.closeTimeout = config::readSeconds(network, "closeTimeoutSeconds", settings.closeTimeout);
+            settings.connectTimeout = config::readSeconds(network, "connectTimeoutSeconds", settings.connectTimeout);
+            settings.reconnectMaxDelay =
+                config::readSeconds(network, "reconnectMaxDelaySeconds", settings.reconnectMaxDelay);
+            settings.tickInterval = std::chrono::milliseconds(config::readPositive(
+                network, "tickIntervalMs", static_cast<std::size_t>(settings.tickInterval.count())));
             settings.validate();
         }
         catch (const std::exception &e)
         {
-            throw std::runtime_error(std::string("invalid engine settings: ") + e.what());
+            throw std::runtime_error(std::string("invalid network settings: ") + e.what());
         }
 
         settings.log = LogSettings::fromJson(file);

@@ -14,12 +14,21 @@ namespace realtimenet
 {
     namespace
     {
-        HeartbeatSettings readHeartbeat(const nlohmann::json &json)
+        TransportType readTransport(const nlohmann::json &json, TransportType defaultValue)
         {
-            HeartbeatSettings heartbeat;
-            heartbeat.interval = config::readSeconds(json, "intervalSeconds");
-            heartbeat.timeout = config::readSeconds(json, "timeoutSeconds");
-            return heartbeat;
+            if (!json.contains("transport"))
+            {
+                return defaultValue;
+            }
+
+            const std::optional<TransportType> transport = parseTransportType(json.at("transport").get<std::string>());
+
+            if (!transport)
+            {
+                throw std::invalid_argument("transport must be one of: " + std::string(transportTypeNames));
+            }
+
+            return *transport;
         }
     } // namespace
 
@@ -79,31 +88,38 @@ namespace realtimenet
 
         try
         {
-            const nlohmann::json &engine = file.at("engine");
-            const std::optional<TransportType> transport =
-                parseTransportType(engine.at("transport").get<std::string>());
+            const nlohmann::json &network = config::readSection(file, "network");
+            config::checkKeys(network,
+                              {"transport", "port", "heartbeat", "session", "closeTimeoutSeconds", "sendQueueLimitKB",
+                               "receiveLimit", "statsIntervalSeconds", "loginTimeoutSeconds", "maxConnections"});
 
-            if (!transport)
-            {
-                throw std::invalid_argument("transport must be one of: " + std::string(transportTypeNames));
-            }
+            const nlohmann::json &heartbeat = config::readSection(network, "heartbeat");
+            config::checkKeys(heartbeat, {"intervalSeconds", "timeoutSeconds"});
+            const nlohmann::json &session = config::readSection(network, "session");
+            config::checkKeys(session, {"resumeTimeoutSeconds"});
+            const nlohmann::json &receiveLimit = config::readSection(network, "receiveLimit");
+            config::checkKeys(receiveLimit, {"packetsPerSecond"});
 
-            settings.transport = *transport;
-
-            settings.port = config::readPort(engine, "port");
-            settings.heartbeat = readHeartbeat(engine.at("heartbeat"));
-            settings.session.resumeTimeout = config::readSeconds(engine.at("session"), "resumeTimeoutSeconds");
-            settings.closeTimeout = config::readSeconds(engine, "closeTimeoutSeconds");
-            settings.sendQueueLimit = config::readPositive(engine, "sendQueueLimitKB") * 1024;
-            settings.receivePacketsPerSecond = engine.at("receiveLimit").at("packetsPerSecond").get<double>();
-            settings.statsInterval = config::readSeconds(engine, "statsIntervalSeconds");
-            settings.loginTimeout = config::readSeconds(engine, "loginTimeoutSeconds");
-            settings.maxConnections = config::readPositive(engine, "maxConnections");
+            settings.transport = readTransport(network, settings.transport);
+            settings.port = config::readPort(network, "port", settings.port);
+            settings.heartbeat.interval =
+                config::readSeconds(heartbeat, "intervalSeconds", settings.heartbeat.interval);
+            settings.heartbeat.timeout = config::readSeconds(heartbeat, "timeoutSeconds", settings.heartbeat.timeout);
+            settings.session.resumeTimeout =
+                config::readSeconds(session, "resumeTimeoutSeconds", settings.session.resumeTimeout);
+            settings.closeTimeout = config::readSeconds(network, "closeTimeoutSeconds", settings.closeTimeout);
+            settings.sendQueueLimit =
+                config::readPositive(network, "sendQueueLimitKB", settings.sendQueueLimit / 1024) * 1024;
+            settings.receivePacketsPerSecond =
+                config::readNumber(receiveLimit, "packetsPerSecond", settings.receivePacketsPerSecond);
+            settings.statsInterval = config::readSeconds(network, "statsIntervalSeconds", settings.statsInterval);
+            settings.loginTimeout = config::readSeconds(network, "loginTimeoutSeconds", settings.loginTimeout);
+            settings.maxConnections = config::readPositive(network, "maxConnections", settings.maxConnections);
             settings.validate();
         }
         catch (const std::exception &e)
         {
-            throw std::runtime_error(std::string("invalid engine settings: ") + e.what());
+            throw std::runtime_error(std::string("invalid network settings: ") + e.what());
         }
 
         settings.log = LogSettings::fromJson(file);

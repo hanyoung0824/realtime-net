@@ -70,10 +70,46 @@ ctest --test-dir build/linux-debug
 Windows에서는 `windows` 프리셋(Visual Studio 2026)과 `windows-debug` 빌드 프리셋을 씁니다.
 시나리오 테스트는 Python 3가 있으면 등록되고, 같은 시나리오를 TCP와 WebSocket으로 각각 돌립니다.
 
+## 설정 파일
+
+서버와 클라이언트는 설정 파일(JSONC, `//` 주석 가능)을 읽습니다. 인자로 경로를 주지 않으면 실행 파일 옆의
+`server-config.jsonc`, `client-config.jsonc`를 읽습니다. 모든 항목에 기본값이 있어 바꿀 값만 적으면 되고,
+`"network"`, `"log"` 안에 모르는 키가 있으면 오타로 보고 시작하지 않습니다. 다른 최상위 키는 응용이 씁니다.
+
+```jsonc
+{
+	"network": {
+		"transport": "tcp",              // "tcp" 또는 "websocket". 클라이언트와 같아야 함
+		"port": 12345,
+		"heartbeat": { "intervalSeconds": 10, "timeoutSeconds": 30 },  // 0이면 끔
+		"session": { "resumeTimeoutSeconds": 30 },                     // 끊긴 세션을 재접속용으로 남겨 두는 시간
+		"closeTimeoutSeconds": 5,        // 닫을 때 남은 데이터를 보내며 기다리는 최대 시간
+		"sendQueueLimitKB": 1024,        // 연결당 못 보낸 데이터 상한. 넘으면 끊음
+		"receiveLimit": { "packetsPerSecond": 100 },                   // 연결당 초당 받는 패킷 상한. 넘으면 끊음
+		"statsIntervalSeconds": 60,      // 서버 상태 로그 간격. 0이면 끔
+		"loginTimeoutSeconds": 30,       // 접속 후 로그인까지 기다리는 시간. 0이면 제한 없음
+		"maxConnections": 10000
+	},
+	// "network"는 realtime-net, "app"은 응용 로그. 빼면 콘솔에 info부터. 적으면 적은 출력만 씀
+	// level: debug, info, warning, error
+	"log": {
+		"network": { "console": { "level": "info" } },
+		"app": {
+			"console": { "level": "info" },
+			"file": { "level": "debug", "path": "logs/app.log", "maxSizeMB": 10, "maxFiles": 5 }  // 기본은 파일 없음
+		}
+	}
+}
+```
+
+클라이언트의 `"network"`는 `transport`, `host`("127.0.0.1"), `port`(12345), `closeTimeoutSeconds`(5),
+`connectTimeoutSeconds`(5), `reconnectMaxDelaySeconds`(30, 0이면 재접속 안 함), `tickIntervalMs`(50, `onUpdate()` 간격)입니다.
+하트비트는 서버가 접속 직후 알려 주는 값을 씁니다.
+
 ## 테스트용 채팅 앱 실행
 
 시나리오 테스트가 쓰는 채팅 서버와 클라이언트를 직접 띄워 볼 수 있습니다.
-빌드하면 각 실행 파일 옆에 설정 파일(포트 12345, TCP)이 복사되고, 인자를 주지 않으면 그 파일을 읽습니다.
+빌드하면 각 실행 파일 옆에 설정 파일(포트 12345, TCP)이 복사됩니다.
 
 ```
 build/linux-debug/tests/app/server/server

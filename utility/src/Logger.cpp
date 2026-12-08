@@ -38,7 +38,7 @@ namespace realtimenet
         constexpr std::size_t sourceCount = static_cast<std::size_t>(LogSource::Count);
 
         // %n으로 줄마다 찍히는 이름
-        constexpr std::array<const char *, sourceCount> sourceNames{"engine", "app"};
+        constexpr std::array<const char *, sourceCount> sourceNames{"network", "app"};
 
         spdlog::level::level_enum toSpdlogLevel(LogLevel level)
         {
@@ -94,7 +94,7 @@ namespace realtimenet
         explicit LogSystem(const LogSettings &settings)
             : m_threadPool(std::make_shared<spdlog::details::thread_pool>(queueSize, 1))
         {
-            const std::array<const LogOutputSettings *, sourceCount> outputs{&settings.engine, &settings.app};
+            const std::array<const LogOutputSettings *, sourceCount> outputs{&settings.network, &settings.app};
 
             for (std::size_t i = 0; i < sourceCount; ++i)
             {
