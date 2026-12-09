@@ -2,6 +2,7 @@
 
 #include "realtimenet/packet/Packet.hpp"
 
+#include <bit>
 #include <limits>
 
 namespace realtimenet
@@ -24,6 +25,23 @@ namespace realtimenet
         {
             m_buffer.push_back(static_cast<std::uint8_t>((value >> shift) & 0xFF));
         }
+    }
+
+    void PacketWriter::writeInt32(std::int32_t value)
+    {
+        const auto bits = static_cast<std::uint32_t>(value);
+
+        for (int shift = 0; shift < 32; shift += 8)
+        {
+            m_buffer.push_back(static_cast<std::uint8_t>((bits >> shift) & 0xFF));
+        }
+    }
+
+    void PacketWriter::writeFloat32(float value)
+    {
+        static_assert(std::numeric_limits<float>::is_iec559 && sizeof(float) == 4, "float must be IEEE 754 binary32");
+
+        writeInt32(std::bit_cast<std::int32_t>(value));
     }
 
     void PacketWriter::writeString(std::string_view value)

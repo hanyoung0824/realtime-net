@@ -14,6 +14,9 @@ namespace realtimenet
 
         bool readUInt16(std::uint16_t &out);
         bool readUInt64(std::uint64_t &out);
+        bool readInt32(std::int32_t &out);
+        // NaN, 무한대도 그대로 읽음. 받는 쪽 validate()에서 std::isfinite()로 걸러야 함
+        bool readFloat32(float &out);
         bool readString(std::string &out);
 
         bool isEnd() const
