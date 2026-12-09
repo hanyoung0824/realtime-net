@@ -8,11 +8,13 @@
 #include "realtimenet/utility/Log.hpp"
 
 #include <atomic>
+#include <chrono>
 #include <cstdint>
 #include <functional>
 #include <memory>
 #include <optional>
 #include <string>
+#include <vector>
 
 namespace boost::asio
 {
@@ -23,6 +25,7 @@ namespace realtimenet
 {
     class ConnectionManager;
     class PacketRouter;
+    class RepeatingTimer;
     class ServerMonitor;
     class SessionManager;
     class ShutdownSignalHandler;
@@ -67,6 +70,10 @@ namespace realtimenet
         {
             return addPacketDispatcher(T::id, detail::makePacketDispatcher<T, Connection>(std::move(handler)));
         }
+
+        // interval마다 task를 네트워크 스레드에서 부름. run() 전(파생 클래스 생성자)이나 onStart()에서 등록
+        // 서버가 접속을 받기 시작한 뒤부터 멈추기 시작할 때까지 불림. 처리가 밀려도 주기는 밀리지 않음
+        void addTimer(std::chrono::milliseconds interval, std::function<void()> task);
 
         // 네트워크를 열기 직전에 불림. 실패할 수 있는 준비는 run()을 부르기 전에 끝내야 함
         virtual void onStart() {}
@@ -156,6 +163,7 @@ namespace realtimenet
         std::unique_ptr<SessionManager> m_sessionManager;
         std::unique_ptr<ConnectionManager> m_connectionManager;
         std::unique_ptr<ShutdownSignalHandler> m_shutdownSignalHandler;
+        std::vector<std::unique_ptr<RepeatingTimer>> m_timers;
         const std::string m_configPath;
         // run()이 읽음
         std::optional<ServerSettings> m_settings;

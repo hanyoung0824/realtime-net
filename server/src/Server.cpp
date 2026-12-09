@@ -1,6 +1,7 @@
 #include "realtimenet/server/Server.hpp"
 
 #include "ConnectionManager.hpp"
+#include "RepeatingTimer.hpp"
 #include "ServerMonitor.hpp"
 #include "SessionManager.hpp"
 #include "ShutdownSignalHandler.hpp"
@@ -57,6 +58,23 @@ namespace realtimenet
 
             return dispatcher(session, body);
         });
+    }
+
+    void Server::addTimer(std::chrono::milliseconds interval, std::function<void()> task)
+    {
+        if (m_state != State::Idle && m_state != State::Starting)
+        {
+            engineLogError("addTimer() must be called before the server is running");
+            return;
+        }
+
+        if (interval.count() <= 0 || !task)
+        {
+            engineLogError("addTimer() needs a positive interval and a task");
+            return;
+        }
+
+        m_timers.push_back(std::make_unique<RepeatingTimer>(m_ioContext->get_executor(), interval, std::move(task)));
     }
 
     std::shared_ptr<Session> Server::startSession(const std::shared_ptr<Connection> &connection)
@@ -229,6 +247,12 @@ namespace realtimenet
         m_shutdownSignalHandler = std::make_unique<ShutdownSignalHandler>(
             m_ioContext->get_executor(), [this] { stop(); }, [this] { forceStop(); });
         m_monitor->start();
+
+        for (const auto &timer : m_timers)
+        {
+            timer->start();
+        }
+
         changeState(State::Running);
         m_ioContext->run();
         onStop();
@@ -237,6 +261,7 @@ namespace realtimenet
     void Server::destroyComponents()
     {
         m_shutdownSignalHandler.reset();
+        m_timers.clear();
         m_connectionManager.reset();
         m_sessionManager.reset();
         m_monitor.reset();
@@ -262,6 +287,12 @@ namespace realtimenet
         engineLogInfo("Server shutting down");
         changeState(State::Stopping);
         m_monitor->stop();
+
+        for (const auto &timer : m_timers)
+        {
+            timer->stop();
+        }
+
         m_connectionManager->stopAccepting();
         // 세션을 먼저 끝내야 재접속 대기 타이머가 남지 않고, 응용이 onSessionEnded에서 보낸 패킷도 연결과 함께 전송됨
         // 세션이 있는 연결은 여기서 ServerShutdown을 받고 닫히기 시작함

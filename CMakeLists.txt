@@ -132,6 +132,8 @@ realtime_net_add_module(server
 	${CMAKE_CURRENT_SOURCE_DIR}/server/src/Listener.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/server/src/Listener.hpp
 	${CMAKE_CURRENT_SOURCE_DIR}/server/src/Server.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/server/src/RepeatingTimer.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/server/src/RepeatingTimer.hpp
 	${CMAKE_CURRENT_SOURCE_DIR}/server/src/ServerMonitor.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/server/src/ServerMonitor.hpp
 	${CMAKE_CURRENT_SOURCE_DIR}/server/src/ServerSettings.cpp
