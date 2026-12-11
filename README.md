@@ -23,7 +23,7 @@ packet/              패킷 정의와 읽기, 쓰기 (응용 protocol이 씀)
 network/             연결, 전송 방식(TcpStream, WebSocketStream), 하트비트
 server/              접속 수락, 연결 목록, 접속 제한, 세션
 client/              접속, 재접속, 이벤트 큐
-ts/                  브라우저용 패킷 형식 (TypeScript, @realtime-net/packet). packet/과 같은 바이트를 쓰고 읽음
+ts/                  브라우저 클라이언트 (TypeScript, @realtime-net/client). 패킷 형식(packet/과 같은 바이트), 제어 패킷, WebSocket 접속, 하트비트, 재접속
 tests/               테스트용 채팅 서버를 띄워 엔진 동작을 확인하는 시나리오 테스트 (Python)
 └── app/             시나리오 테스트가 쓰는 채팅 서버, 콘솔 클라이언트
 ```
@@ -51,7 +51,7 @@ tests/               테스트용 채팅 서버를 띄워 엔진 동작을 확�
 `size`는 헤더를 포함한 전체 길이이고 모든 정수와 실수는 little-endian입니다. 본문에는 uint16, uint64, int32(2의 보수), float32(IEEE 754), 문자열(UTF-8 바이트 길이 uint16 뒤에 바이트)을 씁니다. id 0은 엔진 제어 패킷입니다.
 WebSocket에서는 같은 바이트를 바이너리 메시지에 담아 보내며, 받는 쪽은 메시지 경계와 상관없이 이어 붙여 나눕니다.
 
-브라우저 쪽 구현은 `ts/src/packet.ts`입니다(읽기, 쓰기, `definePacket`, 받은 바이트를 패킷으로 나누는 `PacketSplitter`). 형식을 바꾸면 C++ `packet/`과 함께 고치고 `cd ts && npm install && npm test`로 확인합니다. 응용은 이 파일을 소스로 가져다 씁니다(TS 경로 별칭 `@realtime-net/packet`).
+브라우저 쪽 구현은 `ts/`입니다. `packet.ts`(읽기, 쓰기, `definePacket`, 받은 바이트를 패킷으로 나누는 `PacketSplitter`), `control.ts`(제어 패킷), `connection.ts`(WebSocket 접속, 하트비트, 재접속, 세션 이어 붙이기)가 C++ `packet/`, `network/`, `client/`와 같은 규칙으로 동작합니다. 패킷 형식이나 제어 패킷, 하트비트 규칙을 바꾸면 C++과 함께 고치고 `cd ts && npm install && npm test`로 확인합니다. 응용은 이 폴더를 소스로 가져다 씁니다(TS 경로 별칭 `@realtime-net/client`가 `ts/src/index.ts`를 가리키게 함).
 
 ## 빌드
 

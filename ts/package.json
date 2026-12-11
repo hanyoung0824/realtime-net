@@ -1,11 +1,11 @@
 {
-    "name": "@realtime-net/packet",
+    "name": "@realtime-net/client",
     "version": "0.1.0",
     "private": true,
-    "description": "realtime-net packet format for browsers: size, id, little-endian body reader and writer, stream splitter",
+    "description": "realtime-net client for browsers: packet format, control packets, WebSocket connection with heartbeat, reconnect and session resume",
     "type": "module",
     "exports": {
-        ".": "./src/packet.ts"
+        ".": "./src/index.ts"
     },
     "files": [
         "src"
