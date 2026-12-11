@@ -6,6 +6,7 @@
 
 #include <chrono>
 #include <cstddef>
+#include <cstdint>
 #include <functional>
 #include <memory>
 
@@ -53,5 +54,7 @@ namespace realtimenet
 
         NetworkStats m_previous;
         std::chrono::steady_clock::time_point m_previousTime;
+        // 로그 큐가 차서 버린 로그 수(누적). 구간 값을 구하려고 지난 보고 때 값을 둠
+        std::uint64_t m_previousDroppedLogs = 0;
     };
 } // namespace realtimenet

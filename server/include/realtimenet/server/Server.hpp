@@ -31,7 +31,8 @@ namespace realtimenet
     class ShutdownSignalHandler;
 
     // registerHandler()는 파생 클래스 생성자에서 run() 전에 호출
-    // 패킷 핸들러에서 예외가 나면 그 연결만 끊음. 그 밖에서 잡히지 않은 예외는 로그를 남기고 abort()하여 덤프를 남김
+    // 패킷 핸들러에서 예외가 나면 그 연결만 끊음. 타이머(addTimer)와 post()의 task가 던지면 로그만 남기고 계속 돎
+    // 그 밖에서 잡히지 않은 예외는 로그를 남기고 abort()하여 덤프를 남김
     class Server
     {
     public:
@@ -49,7 +50,7 @@ namespace realtimenet
         void stop();
 
         // 어느 스레드에서든 호출 가능. task를 네트워크 스레드에서 실행함 (DB 스레드 등이 결과를 넘길 때 씀)
-        // run()이 끝난 뒤에 넣은 일은 실행되지 않고 버려짐. task가 던진 예외는 잡지 않으므로 abort()로 이어짐
+        // run()이 끝난 뒤에 넣은 일은 실행되지 않고 버려짐. task가 던진 예외는 로그를 남기고 버림
         void post(std::function<void()> task);
 
     protected:

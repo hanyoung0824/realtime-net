@@ -31,4 +31,6 @@ private:
 
 private:
     UserManager m_users;
+    // 시나리오 테스트(task_exception)용. 채팅 "!throw-timer"를 받으면 다음 타이머가 한 번 예외를 던짐
+    bool m_throwInTimer = false;
 };

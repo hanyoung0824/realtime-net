@@ -1,6 +1,7 @@
 #include "realtimenet/server/Server.hpp"
 
 #include "ConnectionManager.hpp"
+#include "GuardedTask.hpp"
 #include "RepeatingTimer.hpp"
 #include "ServerMonitor.hpp"
 #include "SessionManager.hpp"
@@ -52,7 +53,9 @@ namespace realtimenet
             if (!session)
             {
                 // 연결은 유지하고 패킷만 버림
-                engineLogWarning("Packet before login from ", connection->getAddress(), ", dropped");
+                static thread_local LogThrottle throttle;
+                engineLogThrottled(throttle, LogLevel::Warning, "Packet before login from ", connection->getAddress(),
+                                   ", dropped");
                 return true;
             }
 
@@ -279,7 +282,10 @@ namespace realtimenet
 
     void Server::post(std::function<void()> task)
     {
-        boost::asio::post(*m_ioContext, std::move(task));
+        boost::asio::post(*m_ioContext, [task = std::move(task)] {
+            static thread_local LogThrottle throttle;
+            runGuarded("posted task", throttle, task);
+        });
     }
 
     void Server::gracefulStop()

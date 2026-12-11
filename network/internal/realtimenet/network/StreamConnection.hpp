@@ -26,8 +26,9 @@ namespace realtimenet
         using CloseCallback = std::function<void(ConnectionId id)>;
 
     public:
+        // address는 로그와 getAddress()에 쓸 주소. 비어 있으면 소켓의 상대 주소(IP:포트)
         StreamConnection(Socket socket, std::shared_ptr<const ConnectionEvents> events, ConnectionId id,
-                         ConnectionOptions options, CloseCallback onClosed = {});
+                         ConnectionOptions options, CloseCallback onClosed = {}, std::string address = {});
         ~StreamConnection() override;
 
         void start();

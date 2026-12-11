@@ -79,6 +79,23 @@ namespace realtimenet::config
         return static_cast<std::size_t>(value);
     }
 
+    std::size_t readCount(const nlohmann::json &json, const char *key, std::size_t defaultValue)
+    {
+        if (!json.contains(key))
+        {
+            return defaultValue;
+        }
+
+        const std::int64_t value = json.at(key).get<std::int64_t>();
+
+        if (value < 0)
+        {
+            throw std::invalid_argument(std::string(key) + " must not be negative");
+        }
+
+        return static_cast<std::size_t>(value);
+    }
+
     double readNumber(const nlohmann::json &json, const char *key, double defaultValue)
     {
         return json.contains(key) ? json.at(key).get<double>() : defaultValue;

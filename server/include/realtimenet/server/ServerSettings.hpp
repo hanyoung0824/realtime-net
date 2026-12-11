@@ -9,6 +9,7 @@
 #include <chrono>
 #include <cstddef>
 #include <filesystem>
+#include <string>
 
 namespace realtimenet
 {
@@ -42,6 +43,15 @@ namespace realtimenet
         std::chrono::seconds loginTimeout{30};
         // 동시에 받을 수 있는 연결 수. 넘으면 새 연결에 ServerFull을 알리고 바로 닫음
         std::size_t maxConnections = 10000;
+        // 동시에 진행할 수 있는 핸드셰이크(접속 후 WebSocket 업그레이드까지) 수. 넘으면 새 소켓을 바로 닫음
+        std::size_t maxPendingHandshakes = 1000;
+        // 한 주소(IP)에서 동시에 받을 수 있는 연결 수. 넘으면 ServerFull로 거절. 0이면 제한하지 않음
+        // 여러 사람이 IP 하나를 같이 쓰는 곳(학교, PC방, 모바일 통신사)이 있으므로 넉넉하게 둠
+        std::size_t maxConnectionsPerAddress = 0;
+        // WebSocket 전용. 앞단 리버스 프록시가 접속자 IP를 넣어 주는 머리글(예: X-Real-IP). 비어 있으면 보지 않음
+        // 상대가 사설 주소(같은 머신, 도커 망, 내부망)일 때만 믿으며, 값은 IP 주소 하나여야 함
+        // 서버 포트가 프록시를 거치지 않고 외부에 열려 있으면 켜지 말 것
+        std::string realIpHeader;
         LogSettings log;
 
         // 파일의 "network"와 "log" 영역을 읽고 검사함. 다른 최상위 키는 응용 몫이라 보지 않음

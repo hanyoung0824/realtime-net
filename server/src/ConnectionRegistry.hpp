@@ -10,6 +10,7 @@
 #include <cstdint>
 #include <functional>
 #include <memory>
+#include <string>
 #include <unordered_map>
 
 namespace realtimenet
@@ -22,13 +23,15 @@ namespace realtimenet
     public:
         using Socket = typename Stream::Socket;
 
+        // maxConnectionsPerAddress가 0이면 주소별로 제한하지 않음
         ConnectionRegistry(std::shared_ptr<const ConnectionEvents> events, ConnectionOptions options,
-                           ServerTransport::CanAccept canAccept);
+                           std::size_t maxConnectionsPerAddress, ServerTransport::CanAccept canAccept);
 
         ConnectionRegistry(const ConnectionRegistry &) = delete;
         ConnectionRegistry &operator=(const ConnectionRegistry &) = delete;
 
-        void addConnection(Socket socket);
+        // forwardedAddress는 앞단 프록시가 알려 준 접속자 IP. 비어 있으면 소켓의 상대 주소를 씀
+        void addConnection(Socket socket, std::string forwardedAddress = {});
 
         // 모든 연결에 farewell을 보내고 close()함. 이후 들어오는 소켓은 바로 닫음
         // 이미 닫는 중인 연결은 farewell을 보내지 않음. 연결이 모두 닫히면 onAllClosed를 부름. 한 번만 처리함
@@ -53,12 +56,16 @@ namespace realtimenet
         void notifyIfAllClosed();
 
         // 받지 않을 소켓에 ServerFull을 알리고 닫음. 경고 로그는 1초에 한 번으로 묶음
-        void refuse(Socket socket);
+        void refuse(Socket socket, const std::string &reason);
 
     private:
         const std::shared_ptr<const ConnectionEvents> m_events;
         const ConnectionOptions m_options;
+        const std::size_t m_maxConnectionsPerAddress;
         const ServerTransport::CanAccept m_canAccept;
+        // 주소별 제한을 건 연결의 주소와 주소마다 연결 수. 사설 주소는 세지 않음
+        std::unordered_map<Connection::ConnectionId, std::string> m_limitedAddresses;
+        std::unordered_map<std::string, std::size_t> m_countsByAddress;
         std::uint64_t m_refusedSinceLog = 0;
         std::chrono::steady_clock::time_point m_lastRefusalLog;
         State m_state = State::Open;

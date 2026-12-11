@@ -3,6 +3,7 @@
 #include "realtimenet/utility/Log.hpp"
 #include "realtimenet/utility/LogSettings.hpp"
 
+#include <cstdint>
 #include <memory>
 #include <string>
 
@@ -41,6 +42,9 @@ namespace realtimenet
         bool isEnabled(LogSource source, LogLevel level) const;
 
         void write(LogSource source, LogLevel level, std::string message);
+
+        // 큐가 차서 버린 로그 수. 시작부터 누적이며 시작 전과 끝난 뒤에는 0. 어느 스레드에서나 부를 수 있음
+        std::uint64_t getDroppedCount() const;
 
         // 잡히지 않은 예외 등으로 std::terminate()가 불리면 원인을 stderr에 쓰고 abort()하여 덤프를 남김
         // 예외를 던진 지점에서 스택을 되감지 않고 불리므로 덤프에 던진 위치가 남음

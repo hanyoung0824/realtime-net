@@ -1,6 +1,7 @@
 #include "ConnectionRegistry.hpp"
 
 #include "realtimenet/network/ControlPackets.hpp"
+#include "realtimenet/network/PrivateAddress.hpp"
 #include "realtimenet/network/TcpStream.hpp"
 #include "realtimenet/network/WebSocketStream.hpp"
 #include "realtimenet/utility/EngineLog.hpp"
@@ -8,6 +9,8 @@
 #include <boost/asio.hpp>
 
 #include <array>
+#include <sstream>
+#include <string>
 #include <vector>
 
 namespace realtimenet
@@ -92,12 +95,15 @@ namespace realtimenet
 
     template <typename Stream>
     ConnectionRegistry<Stream>::ConnectionRegistry(std::shared_ptr<const ConnectionEvents> events,
-                                                   ConnectionOptions options, ServerTransport::CanAccept canAccept)
-        : m_events(std::move(events)), m_options(options), m_canAccept(std::move(canAccept))
+                                                   ConnectionOptions options, std::size_t maxConnectionsPerAddress,
+                                                   ServerTransport::CanAccept canAccept)
+        : m_events(std::move(events)), m_options(options), m_maxConnectionsPerAddress(maxConnectionsPerAddress),
+          m_canAccept(std::move(canAccept))
     {
     }
 
-    template <typename Stream> void ConnectionRegistry<Stream>::addConnection(Socket socket)
+    template <typename Stream>
+    void ConnectionRegistry<Stream>::addConnection(Socket socket, std::string forwardedAddress)
     {
         // 종료 직전에 수락된 소켓. 소멸하면서 닫힘
         if (m_state != State::Open)
@@ -108,22 +114,74 @@ namespace realtimenet
 
         if (!m_canAccept(m_connections.size()))
         {
-            refuse(std::move(socket));
+            refuse(std::move(socket), "Server full (" + std::to_string(m_connections.size()) + " connections)");
             return;
+        }
+
+        boost::system::error_code ec;
+        const boost::asio::ip::tcp::endpoint peer = Stream::lowestLayer(socket).remote_endpoint(ec);
+
+        // 로그에 남길 주소. 프록시를 거쳤으면 접속자 IP와 프록시 주소를 함께 둠. 비어 있으면 연결이 소켓 주소를 씀
+        std::string displayAddress;
+        // 주소별 제한을 걸 주소. 프록시, 내부망 같은 사설 주소에는 걸지 않음. 모든 접속자가 프록시 주소 하나로
+        // 보이는데 거기에 걸면 전체가 막히기 때문
+        std::string limitedAddress;
+
+        if (!forwardedAddress.empty())
+        {
+            std::ostringstream address;
+            address << forwardedAddress << " (via " << peer << ')';
+            displayAddress = address.str();
+        }
+
+        if (m_maxConnectionsPerAddress > 0)
+        {
+            if (!forwardedAddress.empty())
+            {
+                const boost::asio::ip::address forwarded = boost::asio::ip::make_address(forwardedAddress, ec);
+
+                if (!ec && !isPrivateAddress(forwarded))
+                {
+                    limitedAddress = forwardedAddress;
+                }
+            }
+            else if (!ec && !isPrivateAddress(peer.address()))
+            {
+                limitedAddress = peer.address().to_string();
+            }
+        }
+
+        if (!limitedAddress.empty())
+        {
+            const auto count = m_countsByAddress.find(limitedAddress);
+
+            if (count != m_countsByAddress.end() && count->second >= m_maxConnectionsPerAddress)
+            {
+                refuse(std::move(socket), "Too many connections from " + limitedAddress);
+                return;
+            }
         }
 
         const Connection::ConnectionId id = m_nextId++;
         auto connection = std::make_shared<StreamConnection<Stream>>(
             std::move(socket), m_events, id, m_options,
-            [this](Connection::ConnectionId closedId) { removeConnection(closedId); });
+            [this](Connection::ConnectionId closedId) { removeConnection(closedId); }, std::move(displayAddress));
 
         m_connections.emplace(id, connection);
+
+        if (!limitedAddress.empty())
+        {
+            ++m_countsByAddress[limitedAddress];
+            m_limitedAddresses.emplace(id, std::move(limitedAddress));
+        }
+
         engineLogDebug("Connection ", id, " added (", m_connections.size(), " connected)");
 
         connection->start();
     }
 
-    template <typename Stream> void ConnectionRegistry<Stream>::refuse(Socket socket)
+    template <typename Stream>
+    void ConnectionRegistry<Stream>::refuse(Socket socket, const std::string &reason)
     {
         ++m_options.stats->refusedConnections;
         ++m_refusedSinceLog;
@@ -131,8 +189,7 @@ namespace realtimenet
 
         if (now - m_lastRefusalLog >= std::chrono::seconds(1))
         {
-            engineLogWarning("Server full (", m_connections.size(), " connections), refused ", m_refusedSinceLog,
-                             " connection(s)");
+            engineLogWarning(reason, ", refused ", m_refusedSinceLog, " connection(s)");
             m_refusedSinceLog = 0;
             m_lastRefusalLog = now;
         }
@@ -146,6 +203,18 @@ namespace realtimenet
         if (m_connections.erase(id) > 0)
         {
             engineLogDebug("Connection ", id, " removed (", m_connections.size(), " connected)");
+        }
+
+        if (const auto limited = m_limitedAddresses.find(id); limited != m_limitedAddresses.end())
+        {
+            const auto count = m_countsByAddress.find(limited->second);
+
+            if (count != m_countsByAddress.end() && --count->second == 0)
+            {
+                m_countsByAddress.erase(count);
+            }
+
+            m_limitedAddresses.erase(limited);
         }
 
         notifyIfAllClosed();

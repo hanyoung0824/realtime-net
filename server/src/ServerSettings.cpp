@@ -5,6 +5,7 @@
 
 #include <nlohmann/json.hpp>
 
+#include <algorithm>
 #include <exception>
 #include <optional>
 #include <stdexcept>
@@ -77,6 +78,27 @@ namespace realtimenet
             throw std::invalid_argument("maxConnections must be positive");
         }
 
+        if (maxPendingHandshakes == 0)
+        {
+            throw std::invalid_argument("maxPendingHandshakes must be positive");
+        }
+
+        // HTTP 머리글 이름에 쓸 수 있는 글자(token)만
+        const auto isHeaderChar = [](char c) {
+            return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') ||
+                   std::string_view("!#$%&'*+-.^_`|~").find(c) != std::string_view::npos;
+        };
+
+        if (!std::all_of(realIpHeader.begin(), realIpHeader.end(), isHeaderChar))
+        {
+            throw std::invalid_argument("realIpHeader must be an HTTP header name such as X-Real-IP");
+        }
+
+        if (!realIpHeader.empty() && transport != TransportType::WebSocket)
+        {
+            throw std::invalid_argument("realIpHeader works only with the websocket transport");
+        }
+
         heartbeat.validate();
         session.validate();
         log.validate();
@@ -91,7 +113,8 @@ namespace realtimenet
             const nlohmann::json &network = config::readSection(file, "network");
             config::checkKeys(network,
                               {"transport", "port", "heartbeat", "session", "closeTimeoutSeconds", "sendQueueLimitKB",
-                               "receiveLimit", "statsIntervalSeconds", "loginTimeoutSeconds", "maxConnections"});
+                               "receiveLimit", "statsIntervalSeconds", "loginTimeoutSeconds", "maxConnections",
+                               "maxPendingHandshakes", "maxConnectionsPerAddress", "realIpHeader"});
 
             const nlohmann::json &heartbeat = config::readSection(network, "heartbeat");
             config::checkKeys(heartbeat, {"intervalSeconds", "timeoutSeconds"});
@@ -115,6 +138,11 @@ namespace realtimenet
             settings.statsInterval = config::readSeconds(network, "statsIntervalSeconds", settings.statsInterval);
             settings.loginTimeout = config::readSeconds(network, "loginTimeoutSeconds", settings.loginTimeout);
             settings.maxConnections = config::readPositive(network, "maxConnections", settings.maxConnections);
+            settings.maxPendingHandshakes =
+                config::readPositive(network, "maxPendingHandshakes", settings.maxPendingHandshakes);
+            settings.maxConnectionsPerAddress =
+                config::readCount(network, "maxConnectionsPerAddress", settings.maxConnectionsPerAddress);
+            settings.realIpHeader = config::readString(network, "realIpHeader", settings.realIpHeader);
             settings.validate();
         }
         catch (const std::exception &e)

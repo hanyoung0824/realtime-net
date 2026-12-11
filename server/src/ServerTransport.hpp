@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <functional>
 #include <memory>
+#include <string>
 
 namespace realtimenet
 {
@@ -15,6 +16,16 @@ namespace realtimenet
     public:
         // 새 소켓을 받아도 되는지. false면 ServerFull을 알리고 닫음
         using CanAccept = std::function<bool(std::size_t connectionCount)>;
+
+        // 접속을 받아들이는 기준. ServerSettings의 같은 이름 항목
+        struct Admission
+        {
+            std::size_t maxPendingHandshakes = 1000;
+            // 0이면 제한 없음. 사설 주소(프록시, 내부망)에는 걸지 않음
+            std::size_t maxConnectionsPerAddress = 0;
+            // 비어 있으면 머리글을 보지 않음
+            std::string realIpHeader;
+        };
 
         virtual ~ServerTransport() = default;
 

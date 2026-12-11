@@ -1,5 +1,7 @@
 #pragma once
 
+#include "realtimenet/utility/EngineLog.hpp"
+
 #include <boost/asio.hpp>
 
 #include <chrono>
@@ -30,5 +32,7 @@ namespace realtimenet
         const std::chrono::milliseconds m_interval;
         const std::function<void()> m_task;
         std::chrono::steady_clock::time_point m_next;
+        // task가 던진 예외 로그. 타이머마다 따로 묶음
+        LogThrottle m_exceptionLog;
     };
 } // namespace realtimenet

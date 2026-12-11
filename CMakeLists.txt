@@ -44,8 +44,9 @@ function(realtime_net_add_module module)
 	add_library(realtimenet::${module} ALIAS ${target})
 	target_include_directories(${target} PUBLIC ${dir}/include)
 	target_compile_features(${target} PUBLIC cxx_std_20)
+	# 공개 헤더에도 한글 주석이 있으므로 헤더를 include하는 쪽까지 UTF-8로 읽게 함
 	if(MSVC)
-		target_compile_options(${target} PRIVATE /utf-8)
+		target_compile_options(${target} PUBLIC /utf-8)
 	endif()
 
 	if(EXISTS ${dir}/internal)
@@ -102,6 +103,7 @@ realtime_net_add_module(network
 	${CMAKE_CURRENT_SOURCE_DIR}/network/internal/realtimenet/network/NetworkStats.hpp
 	${CMAKE_CURRENT_SOURCE_DIR}/network/internal/realtimenet/network/PacketHeader.hpp
 	${CMAKE_CURRENT_SOURCE_DIR}/network/internal/realtimenet/network/PacketRouter.hpp
+	${CMAKE_CURRENT_SOURCE_DIR}/network/internal/realtimenet/network/PrivateAddress.hpp
 	${CMAKE_CURRENT_SOURCE_DIR}/network/internal/realtimenet/network/StreamConnection.hpp
 	${CMAKE_CURRENT_SOURCE_DIR}/network/internal/realtimenet/network/TcpStream.hpp
 	${CMAKE_CURRENT_SOURCE_DIR}/network/internal/realtimenet/network/WebSocketStream.hpp
@@ -129,6 +131,7 @@ realtime_net_add_module(server
 	${CMAKE_CURRENT_SOURCE_DIR}/server/src/ConnectionManager.hpp
 	${CMAKE_CURRENT_SOURCE_DIR}/server/src/ConnectionRegistry.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/server/src/ConnectionRegistry.hpp
+	${CMAKE_CURRENT_SOURCE_DIR}/server/src/GuardedTask.hpp
 	${CMAKE_CURRENT_SOURCE_DIR}/server/src/Listener.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/server/src/Listener.hpp
 	${CMAKE_CURRENT_SOURCE_DIR}/server/src/Server.cpp

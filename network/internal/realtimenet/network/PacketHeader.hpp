@@ -15,8 +15,8 @@ namespace realtimenet
     enum class ControlType : std::uint16_t
     {
         ServerHello = 1,    // 서버 → 클라. 접속 직후 한 번. 본문: 하트비트 interval(uint16 초), timeout(uint16 초)
-        Ping = 2,           // 클라 → 서버
-        Pong = 3,           // 서버 → 클라
+        Ping = 2,           // 양쪽 모두 하트비트 간격마다 보냄. 받으면 Pong으로 답함
+        Pong = 3,           // Ping에 대한 답
         SessionStarted = 4, // 서버 → 클라. 본문: 재접속 토큰(string)
         Resume = 5,         // 클라 → 서버. 본문: 재접속 토큰(string). 재접속 직후 보냄
         SessionResumed = 6, // 서버 → 클라

@@ -8,8 +8,10 @@
 
 #include <boost/asio.hpp>
 
+#include <cstddef>
 #include <functional>
 #include <memory>
+#include <string>
 
 namespace realtimenet
 {
@@ -18,7 +20,7 @@ namespace realtimenet
     {
     public:
         StreamServerTransport(boost::asio::any_io_executor executor, unsigned short port,
-                              ConnectionOptions connectionOptions, CanAccept canAccept,
+                              ConnectionOptions connectionOptions, Admission admission, CanAccept canAccept,
                               std::shared_ptr<const ConnectionEvents> events);
 
         StreamServerTransport(const StreamServerTransport &) = delete;
@@ -34,6 +36,10 @@ namespace realtimenet
         void handshake(boost::asio::ip::tcp::socket socket);
 
     private:
+        const std::size_t m_maxPendingHandshakes;
+        const std::string m_realIpHeader;
+        // 핸드셰이크 중인 소켓 수. 아직 연결이 아니라 maxConnections에 들어가지 않으므로 따로 셈
+        std::size_t m_pendingHandshakes = 0;
         ConnectionRegistry<Stream> m_connectionRegistry;
         Listener m_listener;
     };

@@ -77,8 +77,9 @@ namespace realtimenet
         // 어기면 RST로 끊음. 연결이 닫히는 중이 되므로 남은 데이터는 잘못된 데이터로 따로 처리되지 않음
         if (entry && !entry->receiveBucket.tryTake())
         {
-            engineLogWarning("Receive rate over ", m_receivePacketsPerSecond, " packets/s from ",
-                             connection->getAddress(), ", resetting");
+            static thread_local LogThrottle throttle;
+            engineLogThrottled(throttle, LogLevel::Warning, "Receive rate over ", m_receivePacketsPerSecond,
+                               " packets/s from ", connection->getAddress(), ", resetting");
             ++m_stats->receiveLimitResets;
             connection->reset();
             return false;
@@ -86,7 +87,9 @@ namespace realtimenet
 
         if (packetId != controlPacketId && !isHandshakeDone(*connection))
         {
-            engineLogWarning("Packet ", packetId, " before ClientHello from ", connection->getAddress(), ", resetting");
+            static thread_local LogThrottle throttle;
+            engineLogThrottled(throttle, LogLevel::Warning, "Packet ", packetId, " before ClientHello from ",
+                               connection->getAddress(), ", resetting");
             connection->reset();
             return false;
         }
@@ -106,9 +109,10 @@ namespace realtimenet
 
         if (hello->engineVersion != engineProtocolVersion || hello->appVersion != m_appProtocolVersion)
         {
-            engineLogWarning("Version mismatch from ", connection->getAddress(), ": engine ", hello->engineVersion,
-                             " (server ", engineProtocolVersion, "), app ", hello->appVersion, " (server ",
-                             m_appProtocolVersion, "), closing");
+            static thread_local LogThrottle throttle;
+            engineLogThrottled(throttle, LogLevel::Warning, "Version mismatch from ", connection->getAddress(),
+                               ": engine ", hello->engineVersion, " (server ", engineProtocolVersion, "), app ",
+                               hello->appVersion, " (server ", m_appProtocolVersion, "), closing");
             disconnect(connection, DisconnectReason::VersionMismatch);
             return true;
         }
@@ -170,10 +174,12 @@ namespace realtimenet
 
     void ConnectionManager::handleConnected(const std::shared_ptr<Connection> &connection)
     {
-        // 서버는 Ping을 보내지 않고 timeout만 검사함. 간격은 ServerHello로 알려 클라이언트가 Ping을 보냄
+        // 간격은 ServerHello로 알려 클라이언트도 Ping을 보냄. 서버도 같은 간격으로 Ping을 보내 클라이언트가 Pong으로 답하게 함
+        // 브라우저는 숨긴 탭의 타이머를 늦춰 클라이언트 Ping이 timeout을 넘길 수 있지만, 받은 메시지에는 바로 답하므로
+        // 서버 Ping의 Pong으로 연결이 유지됨
         connection->send(m_serverHello);
         auto entry = std::make_shared<Entry>(m_executor, connection, m_receivePacketsPerSecond, m_stats);
-        entry->heartbeat.start(connection, m_heartbeatSettings, nullptr);
+        entry->heartbeat.start(connection, m_heartbeatSettings, control::ping());
         startLoginTimer(entry);
         m_entries.insert_or_assign(connection->getId(), std::move(entry));
         ++m_stats->connectionsOpened;
@@ -207,7 +213,9 @@ namespace realtimenet
 
             if (connection && !connection->isClosed())
             {
-                engineLogWarning("Login timeout from ", connection->getAddress(), ", closing");
+                static thread_local LogThrottle throttle;
+                engineLogThrottled(throttle, LogLevel::Warning, "Login timeout from ", connection->getAddress(),
+                                   ", closing");
                 ++m_stats->loginTimeouts;
                 disconnect(connection, DisconnectReason::LoginTimeout);
             }

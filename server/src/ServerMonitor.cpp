@@ -1,6 +1,7 @@
 #include "ServerMonitor.hpp"
 
 #include "realtimenet/utility/EngineLog.hpp"
+#include "realtimenet/utility/Logger.hpp"
 
 #include <cstdint>
 
@@ -21,6 +22,7 @@ namespace realtimenet
 
         m_previous = *m_stats;
         m_previousTime = std::chrono::steady_clock::now();
+        m_previousDroppedLogs = Logger::instance().getDroppedCount();
         schedule();
     }
 
@@ -49,6 +51,7 @@ namespace realtimenet
         const auto now = std::chrono::steady_clock::now();
         const double seconds = std::chrono::duration<double>(now - m_previousTime).count();
         const SessionCounts sessions = m_countSessions();
+        const std::uint64_t droppedLogs = Logger::instance().getDroppedCount();
         const auto perSecond = [seconds](std::uint64_t after, std::uint64_t before) {
             return static_cast<std::uint64_t>(static_cast<double>(after - before) / seconds);
         };
@@ -66,8 +69,10 @@ namespace realtimenet
                       current.heartbeatResets - m_previous.heartbeatResets, ", rate ",
                       current.receiveLimitResets - m_previous.receiveLimitResets, ", login ",
                       current.loginTimeouts - m_previous.loginTimeouts, " | refused ",
-                      current.refusedConnections - m_previous.refusedConnections);
+                      current.refusedConnections - m_previous.refusedConnections, " | logs dropped ",
+                      droppedLogs - m_previousDroppedLogs);
 
+        m_previousDroppedLogs = droppedLogs;
         m_stats->peakSendQueueBytes = 0;
         m_previous = *m_stats;
         m_previousTime = now;

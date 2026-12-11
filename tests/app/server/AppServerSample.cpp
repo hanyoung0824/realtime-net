@@ -4,6 +4,8 @@
 #include "realtimenet/network/Connection.hpp"
 #include "realtimenet/utility/Log.hpp"
 
+#include <chrono>
+#include <stdexcept>
 #include <utility>
 
 namespace
@@ -17,6 +19,15 @@ AppServerSample::AppServerSample(std::string configPath) : Server(std::move(conf
     registerHandler<c2s::Chat>([this](const auto &session, const c2s::Chat &packet) { handleChat(session, packet); });
     registerConnectionHandler<c2s::SetNickname>(
         [this](const auto &connection, const c2s::SetNickname &packet) { handleSetNickname(connection, packet); });
+
+    // 타이머가 던진 예외에도 서버가 계속 도는지 확인하는 시나리오 테스트(task_exception)용
+    addTimer(std::chrono::milliseconds(100), [this] {
+        if (m_throwInTimer)
+        {
+            m_throwInTimer = false;
+            throw std::runtime_error("test timer exception");
+        }
+    });
 }
 
 void AppServerSample::onStop()
@@ -65,6 +76,19 @@ void AppServerSample::handleChat(const std::shared_ptr<realtimenet::Session> &se
 
     if (!user)
     {
+        return;
+    }
+
+    // 시나리오 테스트(task_exception)용 명령. 예외를 던지는 작업을 타이머와 post()로 넘김
+    if (packet.message == "!throw-post")
+    {
+        post([] { throw std::runtime_error("test posted exception"); });
+        return;
+    }
+
+    if (packet.message == "!throw-timer")
+    {
+        m_throwInTimer = true;
         return;
     }
 

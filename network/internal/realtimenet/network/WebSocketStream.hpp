@@ -1,11 +1,17 @@
 #pragma once
 
+#include "realtimenet/network/PrivateAddress.hpp"
+
 #include <boost/asio.hpp>
 #include <boost/beast/core.hpp>
+#include <boost/beast/http.hpp>
 #include <boost/beast/websocket.hpp>
 
 #include <chrono>
+#include <cstddef>
+#include <memory>
 #include <string>
+#include <string_view>
 #include <utility>
 
 namespace realtimenet
@@ -35,18 +41,46 @@ namespace realtimenet
         }
 
         // 업그레이드 요청을 받아 응답함. timeout 안에 끝나지 않으면 실패. 요청 경로는 보지 않음
+        // handler(ec, 프록시가 알려 준 접속자 주소). realIpHeader가 비었거나 믿을 수 없으면 빈 문자열
+        // 요청을 먼저 읽어 머리글을 본 뒤 그 요청으로 업그레이드함. 클라이언트는 응답을 받기 전에 프레임을 보내지 않으므로
+        // 요청 뒤에 남는 바이트는 없음
         template <typename Handler>
-        static void asyncAccept(Socket &socket, std::chrono::seconds timeout, Handler &&handler)
+        static void asyncAccept(Socket &socket, std::chrono::seconds timeout, std::string realIpHeader,
+                                Handler &&handler)
         {
-            boost::beast::get_lowest_layer(socket).expires_after(timeout);
+            namespace beast = boost::beast;
+
+            // 업그레이드가 끝날 때까지 요청을 살려 둠
+            struct Upgrade
+            {
+                beast::flat_buffer buffer;
+                Request request;
+            };
+
+            auto upgrade = std::make_shared<Upgrade>();
+            beast::get_lowest_layer(socket).expires_after(timeout);
             socket.set_option(
-                boost::beast::websocket::stream_base::decorator([](boost::beast::websocket::response_type &response) {
-                    response.set(boost::beast::http::field::server, "realtime-net");
+                beast::websocket::stream_base::decorator([](beast::websocket::response_type &response) {
+                    response.set(beast::http::field::server, "realtime-net");
                 }));
-            socket.async_accept(
-                [&socket, handler = std::forward<Handler>(handler)](const boost::system::error_code &ec) mutable {
-                    boost::beast::get_lowest_layer(socket).expires_never();
-                    handler(ec);
+            beast::http::async_read(
+                beast::get_lowest_layer(socket), upgrade->buffer, upgrade->request,
+                [&socket, upgrade, realIpHeader = std::move(realIpHeader),
+                 handler = std::forward<Handler>(handler)](const boost::system::error_code &ec, std::size_t) mutable {
+                    if (ec)
+                    {
+                        beast::get_lowest_layer(socket).expires_never();
+                        handler(ec, std::string{});
+                        return;
+                    }
+
+                    std::string address = forwardedAddress(socket, upgrade->request, realIpHeader);
+                    socket.async_accept(upgrade->request,
+                                        [&socket, upgrade, address = std::move(address),
+                                         handler = std::move(handler)](const boost::system::error_code &ec) mutable {
+                                            beast::get_lowest_layer(socket).expires_never();
+                                            handler(ec, std::move(address));
+                                        });
                 });
         }
 
@@ -86,6 +120,35 @@ namespace realtimenet
         static bool isClosedByPeer(const boost::system::error_code &ec)
         {
             return ec == boost::beast::websocket::error::closed || ec == boost::asio::error::eof;
+        }
+
+    private:
+        // 업그레이드 요청에는 본문이 없음
+        using Request = boost::beast::http::request<boost::beast::http::empty_body>;
+
+        // 상대가 사설 주소(앞단 프록시)일 때만 머리글의 IP 하나를 믿음. 없거나 IP가 아니면 빈 문자열
+        static std::string forwardedAddress(Socket &socket, const Request &request, const std::string &header)
+        {
+            if (header.empty())
+            {
+                return {};
+            }
+
+            boost::system::error_code ec;
+            const boost::asio::ip::tcp::endpoint peer = lowestLayer(socket).remote_endpoint(ec);
+
+            if (ec || !isPrivateAddress(peer.address()))
+            {
+                return {};
+            }
+
+            std::string_view value = request[header];
+            const std::size_t begin = value.find_first_not_of(" \t");
+            const std::size_t end = value.find_last_not_of(" \t");
+            value = begin == std::string_view::npos ? std::string_view{} : value.substr(begin, end - begin + 1);
+
+            const boost::asio::ip::address address = boost::asio::ip::make_address(value, ec);
+            return ec ? std::string{} : address.to_string();
         }
     };
 } // namespace realtimenet

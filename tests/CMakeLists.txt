@@ -7,7 +7,7 @@ endif()
 
 set(SERVER_TEST_SCENARIOS
 	chat receive_limit heartbeat send_queue_limit
-	shutdown force_shutdown login_timeout max_connections version_mismatch logout
+	shutdown force_shutdown login_timeout max_connections task_exception version_mismatch logout
 	reconnect quit_while_connecting client_disconnect_reason
 )
 set(SERVER_TEST_ARGUMENTS
@@ -27,7 +27,7 @@ endforeach()
 # 같은 시나리오를 WebSocket으로 다시 돌림. TCP 소켓으로 직접 서버를 흉내 내는 시나리오는 뺌
 set(WEBSOCKET_TEST_SCENARIOS ${SERVER_TEST_SCENARIOS})
 list(REMOVE_ITEM WEBSOCKET_TEST_SCENARIOS quit_while_connecting client_disconnect_reason)
-list(APPEND WEBSOCKET_TEST_SCENARIOS quit_while_handshaking)
+list(APPEND WEBSOCKET_TEST_SCENARIOS quit_while_handshaking real_ip pending_handshakes)
 
 foreach(scenario IN LISTS WEBSOCKET_TEST_SCENARIOS)
 	add_test(NAME server.websocket.${scenario}

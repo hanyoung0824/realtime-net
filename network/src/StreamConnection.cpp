@@ -22,14 +22,19 @@ namespace realtimenet
 
     template <typename Stream>
     StreamConnection<Stream>::StreamConnection(Socket socket, std::shared_ptr<const ConnectionEvents> events,
-                                               ConnectionId id, ConnectionOptions options, CloseCallback onClosed)
-        : m_socket(std::move(socket)), m_events(std::move(events)), m_id(id), m_options(options),
-          m_closeTimer(m_socket.get_executor()), m_onClosed(std::move(onClosed)), m_receiveBuffer(receiveBufferSize)
+                                               ConnectionId id, ConnectionOptions options, CloseCallback onClosed,
+                                               std::string address)
+        : m_socket(std::move(socket)), m_events(std::move(events)), m_id(id), m_address(std::move(address)),
+          m_options(options), m_closeTimer(m_socket.get_executor()), m_onClosed(std::move(onClosed)),
+          m_receiveBuffer(receiveBufferSize)
     {
-        boost::system::error_code ec;
-        std::ostringstream address;
-        address << Stream::lowestLayer(m_socket).remote_endpoint(ec);
-        m_address = address.str();
+        if (m_address.empty())
+        {
+            boost::system::error_code ec;
+            std::ostringstream peer;
+            peer << Stream::lowestLayer(m_socket).remote_endpoint(ec);
+            m_address = peer.str();
+        }
 
         Stream::configure(m_socket);
     }
@@ -61,7 +66,9 @@ namespace realtimenet
 
         if (m_options.sendQueueLimit && m_queuedBytes + data->size() > *m_options.sendQueueLimit)
         {
-            engineLogWarning("Send queue over ", *m_options.sendQueueLimit / 1024, "KB for ", m_address, ", resetting");
+            static thread_local LogThrottle throttle;
+            engineLogThrottled(throttle, LogLevel::Warning, "Send queue over ", *m_options.sendQueueLimit / 1024,
+                               "KB for ", m_address, ", resetting");
             ++m_options.stats->sendQueueResets;
             reset();
             return;
@@ -99,7 +106,8 @@ namespace realtimenet
                 return;
             }
 
-            engineLogWarning("Close timed out for ", self->m_address, ", resetting");
+            static thread_local LogThrottle throttle;
+            engineLogThrottled(throttle, LogLevel::Warning, "Close timed out for ", self->m_address, ", resetting");
             self->reset();
         });
 
@@ -189,7 +197,8 @@ namespace realtimenet
             }
             else if (ec != asio::error::operation_aborted)
             {
-                engineLogWarning("Read error from ", m_address, ": ", ec.message());
+                static thread_local LogThrottle throttle;
+                engineLogThrottled(throttle, LogLevel::Warning, "Read error from ", m_address, ": ", ec.message());
             }
 
             abort();
@@ -225,7 +234,8 @@ namespace realtimenet
 
         if (!result)
         {
-            engineLogWarning("Invalid data from ", m_address, ", aborting");
+            static thread_local LogThrottle throttle;
+            engineLogThrottled(throttle, LogLevel::Warning, "Invalid data from ", m_address, ", aborting");
             abort();
             return;
         }
@@ -249,7 +259,8 @@ namespace realtimenet
 
         if (m_receivedLength == m_receiveBuffer.size())
         {
-            engineLogWarning("Receive buffer full from ", m_address, ", aborting");
+            static thread_local LogThrottle throttle;
+            engineLogThrottled(throttle, LogLevel::Warning, "Receive buffer full from ", m_address, ", aborting");
             abort();
             return;
         }
@@ -283,7 +294,8 @@ namespace realtimenet
         {
             if (ec != asio::error::operation_aborted)
             {
-                engineLogWarning("Write error to ", m_address, ": ", ec.message());
+                static thread_local LogThrottle throttle;
+                engineLogThrottled(throttle, LogLevel::Warning, "Write error to ", m_address, ": ", ec.message());
             }
 
             abort();

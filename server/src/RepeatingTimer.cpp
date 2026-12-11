@@ -1,5 +1,7 @@
 #include "RepeatingTimer.hpp"
 
+#include "GuardedTask.hpp"
+
 #include <utility>
 
 namespace realtimenet
@@ -30,7 +32,7 @@ namespace realtimenet
                 return;
             }
 
-            m_task();
+            runGuarded("timer task", m_exceptionLog, m_task);
 
             const auto now = std::chrono::steady_clock::now();
             m_next += m_interval;

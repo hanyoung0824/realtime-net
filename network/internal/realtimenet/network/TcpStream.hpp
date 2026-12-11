@@ -31,11 +31,13 @@ namespace realtimenet
         }
 
         // 서버가 수락한 소켓의 핸드셰이크. TCP는 할 것이 없어 바로 성공으로 알림
+        // handler(ec, 프록시가 알려 준 접속자 주소). TCP에는 머리글이 없으므로 늘 빈 문자열
         template <typename Handler>
-        static void asyncAccept(Socket &socket, std::chrono::seconds /*timeout*/, Handler &&handler)
+        static void asyncAccept(Socket &socket, std::chrono::seconds /*timeout*/, std::string /*realIpHeader*/,
+                                Handler &&handler)
         {
             boost::asio::post(socket.get_executor(), [handler = std::forward<Handler>(handler)]() mutable {
-                handler(boost::system::error_code{});
+                handler(boost::system::error_code{}, std::string{});
             });
         }
 

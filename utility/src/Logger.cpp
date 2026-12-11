@@ -12,6 +12,7 @@
 #include <chrono>
 #include <condition_variable>
 #include <cstddef>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <exception>
@@ -120,13 +121,21 @@ namespace realtimenet
             return *m_loggers[static_cast<std::size_t>(source)];
         }
 
+        // 큐가 차서 버린 로그 수. 시작부터 누적
+        std::uint64_t droppedCount() const
+        {
+            return m_threadPool->overrun_counter();
+        }
+
     private:
-        // 큐가 차면 버리지 않고 기다림
+        // 큐가 차면 가장 오래된 로그를 버림. 기다리면 로그를 남긴 스레드(네트워크 스레드)가 멈춰 서버 전체가 멈추기 때문
+        // 출력이 막히는 경우(도커 로그 드라이버가 느림, 디스크가 참)나 로그가 쏟아지는 경우에도 서버는 계속 돎
+        // 버린 개수는 droppedCount()로 알 수 있고 서버는 주기 통계에 남김. 정상 종료 때는 큐를 모두 비우고 끝남
         std::shared_ptr<spdlog::async_logger> makeLogger(const char *name, const LogOutputSettings &output)
         {
             const std::vector<spdlog::sink_ptr> sinks = makeSinks(output);
             auto logger = std::make_shared<spdlog::async_logger>(name, sinks.begin(), sinks.end(), m_threadPool,
-                                                                 spdlog::async_overflow_policy::block);
+                                                                 spdlog::async_overflow_policy::overrun_oldest);
             // 어느 싱크도 받지 않을 로그는 로거에서 미리 거름
             logger->set_level(lowestLevel(output));
             logger->flush_on(spdlog::level::warn);
@@ -248,6 +257,11 @@ namespace realtimenet
         {
             m_system->logger(source).log(toSpdlogLevel(level), spdlog::string_view_t(message));
         }
+    }
+
+    std::uint64_t Logger::getDroppedCount() const
+    {
+        return m_system ? m_system->droppedCount() : 0;
     }
 
     void Logger::installTerminateHandler()

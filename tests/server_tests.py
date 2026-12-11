@@ -75,7 +75,7 @@ class WebSocket:
     서버의 Close 프레임은 TCP의 FIN처럼 recv()가 b""로 알리고, 답하는 Close 프레임은 close()나 shutdown()이 보냄.
     그래서 close_on_eof=False인 클라이언트는 TCP 때처럼 서버의 닫기에 답하지 않고 버팀"""
 
-    def __init__(self, port):
+    def __init__(self, port, headers=None):
         self.sock = socket.create_connection(("127.0.0.1", port))
         self.lock = threading.Lock()
         self.raw = b""
@@ -83,9 +83,11 @@ class WebSocket:
         self.closed = False
         self.close_sent = False
         key = base64.b64encode(os.urandom(16)).decode()
+        # 앞단 프록시가 붙이는 머리글(X-Real-IP 등)을 흉내 낼 때 씀
+        extra = "".join(f"{name}: {value}\r\n" for name, value in (headers or {}).items())
         self.sock.sendall((f"GET / HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nUpgrade: websocket\r\n"
                            f"Connection: Upgrade\r\nSec-WebSocket-Key: {key}\r\n"
-                           "Sec-WebSocket-Version: 13\r\n\r\n").encode())
+                           f"Sec-WebSocket-Version: 13\r\n{extra}\r\n").encode())
         while b"\r\n\r\n" not in self.raw:
             data = self.sock.recv(4096)
             if not data:
@@ -167,22 +169,23 @@ class WebSocket:
         return True
 
 
-def connect(port):
-    """TRANSPORT에 맞는 소켓으로 서버에 접속함"""
+def connect(port, headers=None):
+    """TRANSPORT에 맞는 소켓으로 서버에 접속함. headers는 WebSocket 업그레이드 요청에 붙임"""
     if TRANSPORT == "websocket":
-        return WebSocket(port)
+        return WebSocket(port, headers)
     return socket.create_connection(("127.0.0.1", port))
 
 
 class Client:
     """채팅 프로토콜만 아는 테스트용 클라이언트. Ping은 보내지 않음."""
 
-    def __init__(self, port, name=None, hello=True, close_on_eof=True):
-        self.sock = connect(port)
+    def __init__(self, port, name=None, hello=True, close_on_eof=True, headers=None):
+        self.sock = connect(port, headers)
         self.notifies = []
         self.logged_in = False
         self.closed_reason = None
         self.disconnect_reason = None
+        self.pings = 0
         # 실제 클라이언트처럼 서버가 끊으면 소켓을 닫음. False면 닫지 않고 버팀
         self.close_on_eof = close_on_eof
         # 서버가 바로 끊는 경우 읽기 스레드가 소켓을 먼저 닫을 수 있어 hello는 읽기 전에 보냄
@@ -238,6 +241,8 @@ class Client:
             control_type = struct.unpack_from("<H", body)[0]
             if control_type == DISCONNECT:
                 self.disconnect_reason = struct.unpack_from("<H", body, 2)[0]
+            elif control_type == PING:
+                self.pings += 1
         elif packet_id == SET_NICKNAME_RESULT:
             self.logged_in = struct.unpack_from("<H", body)[0] == 0
         elif packet_id == CHAT_NOTIFY:
@@ -377,6 +382,8 @@ def heartbeat(port, context):
     wait_until(lambda: silent.closed_reason is not None, 6, "silent client was not disconnected")
     elapsed = time.time() - start
     check(2.0 <= elapsed <= 5.0, f"disconnected after {elapsed:.1f}s, expected about 3s")
+    # 서버도 intervalSeconds(1초)마다 Ping을 보냄. 답하지 않는 클라이언트는 그래도 끊김
+    check(silent.pings >= 1, "server did not send Ping")
 
 
 def send_queue_limit(port, context):
@@ -449,6 +456,73 @@ def max_connections(port, context):
     check(third.disconnect_reason == REASON_SERVER_FULL, f"unexpected reason {third.disconnect_reason}")
     check(first.closed_reason is None and second.closed_reason is None, "existing clients were closed")
     wait_until(lambda: "refused" in context.server_output(), 2, "refusal was not logged")
+
+
+def real_ip(port, context):
+    # 테스트 클라이언트는 127.0.0.1(사설 주소)에서 접속하므로 앞단 프록시로 보고 X-Real-IP를 믿음
+    forwarded = {"X-Real-IP": "203.0.113.5"}
+    first = Client(port, "first", headers=forwarded)
+    wait_until(lambda: "203.0.113.5 (via 127.0.0.1:" in context.server_output(), 2,
+               "forwarded address was not used")
+
+    # 같은 주소의 두 번째 연결은 maxConnectionsPerAddress(1)를 넘음
+    second = Client(port, headers=forwarded)
+    wait_until(lambda: second.closed_reason is not None, 2, "second connection from one address was accepted")
+    check(second.disconnect_reason == REASON_SERVER_FULL, f"unexpected reason {second.disconnect_reason}")
+    wait_until(lambda: "Too many connections from 203.0.113.5" in context.server_output(), 2,
+               "per-address refusal was not logged")
+
+    # 다른 주소는 받음. 머리글이 없거나 IP가 아니면 소켓 주소(사설)를 쓰므로 세지 않음
+    Client(port, "other", headers={"X-Real-IP": "203.0.113.6"})
+    Client(port, "local1")
+    Client(port, "local2")
+    Client(port, "bogus", headers={"X-Real-IP": "not-an-ip"})
+    check(first.closed_reason is None, "first client was closed")
+
+    # 연결이 닫히면 그 주소의 자리가 빔
+    first.close()
+    time.sleep(0.3)
+    Client(port, "again", headers=forwarded)
+
+
+def pending_handshakes(port, context):
+    # 업그레이드 요청을 보내지 않는 소켓이 maxPendingHandshakes(1)를 채움
+    idle = socket.create_connection(("127.0.0.1", port))
+    time.sleep(0.2)
+    try:
+        WebSocket(port)
+        raise TestFailure("handshake over the limit was accepted")
+    except OSError:
+        pass
+    wait_until(lambda: "Too many pending handshakes" in context.server_output(), 2, "drop was not logged")
+
+    # 붙잡던 소켓이 닫히면 다시 받음
+    idle.close()
+    time.sleep(0.2)
+    Client(port, "member")
+
+
+def task_exception(port, context):
+    # 타이머와 post() 작업이 던진 예외는 로그만 남기고 서버는 계속 돎
+    alice = Client(port, "alice")
+    alice.chat("!throw-post")
+    wait_until(lambda: "Exception in posted task: test posted exception" in context.server_output(), 2,
+               "posted task exception was not logged")
+    alice.chat("!throw-timer")
+    wait_until(lambda: "Exception in timer task: test timer exception" in context.server_output(), 2,
+               "timer task exception was not logged")
+
+    # 예외를 던진 타이머가 멈추지 않고 다시 돎. 같은 로그는 1초에 한 번만 남으므로 그 뒤에 다시 던짐
+    time.sleep(1.2)
+    alice.chat("!throw-timer")
+    wait_until(lambda: context.server_output().count("Exception in timer task: test timer exception") >= 2, 2,
+               "timer stopped after an exception")
+
+    # 서버가 계속 패킷을 처리함
+    bob = Client(port, "bob")
+    alice.chat("still alive")
+    wait_until(lambda: bob.messages_from("alice") == ["still alive"], 2, "server stopped handling packets")
+    check(alice.closed_reason is None, "alice was disconnected")
 
 
 def version_mismatch(port, context):
@@ -621,6 +695,10 @@ SCENARIOS = {
     "force_shutdown": ({}, force_shutdown),
     "login_timeout": ({"network": {"loginTimeoutSeconds": 1}}, login_timeout),
     "max_connections": ({"network": {"maxConnections": 2}}, max_connections),
+    # WebSocket 전용
+    "real_ip": ({"network": {"realIpHeader": "X-Real-IP", "maxConnectionsPerAddress": 1}}, real_ip),
+    "pending_handshakes": ({"network": {"maxPendingHandshakes": 1}}, pending_handshakes),
+    "task_exception": ({}, task_exception),
     "version_mismatch": ({}, version_mismatch),
     "logout": ({}, logout),
     "reconnect": ({}, reconnect),

@@ -81,14 +81,17 @@ Windows에서는 `windows` 프리셋(Visual Studio 2026)과 `windows-debug` 빌�
 	"network": {
 		"transport": "tcp",              // "tcp" 또는 "websocket". 클라이언트와 같아야 함
 		"port": 12345,
-		"heartbeat": { "intervalSeconds": 10, "timeoutSeconds": 30 },  // 0이면 끔
+		"heartbeat": { "intervalSeconds": 10, "timeoutSeconds": 30 },  // 0이면 끔. 서버와 클라이언트가 서로 Ping을 보냄
 		"session": { "resumeTimeoutSeconds": 30 },                     // 끊긴 세션을 재접속용으로 남겨 두는 시간
 		"closeTimeoutSeconds": 5,        // 닫을 때 남은 데이터를 보내며 기다리는 최대 시간
 		"sendQueueLimitKB": 1024,        // 연결당 못 보낸 데이터 상한. 넘으면 끊음
 		"receiveLimit": { "packetsPerSecond": 100 },                   // 연결당 초당 받는 패킷 상한. 넘으면 끊음
 		"statsIntervalSeconds": 60,      // 서버 상태 로그 간격. 0이면 끔
 		"loginTimeoutSeconds": 30,       // 접속 후 로그인까지 기다리는 시간. 0이면 제한 없음
-		"maxConnections": 10000
+		"maxConnections": 10000,
+		"maxPendingHandshakes": 1000,    // 동시에 진행할 수 있는 핸드셰이크 수. 넘으면 새 소켓을 바로 닫음
+		"maxConnectionsPerAddress": 0,   // IP 하나의 동시 연결 수. 0이면 제한 없음. 사설 주소(프록시, 내부망)에는 걸지 않음
+		"realIpHeader": ""               // WebSocket 전용. 앞단 프록시가 접속자 IP를 넣는 머리글(예: "X-Real-IP")
 	},
 	// "network"는 realtime-net, "app"은 응용 로그. 빼면 콘솔에 info부터. 적으면 적은 출력만 씀
 	// level: debug, info, warning, error
@@ -101,6 +104,19 @@ Windows에서는 `windows` 프리셋(Visual Studio 2026)과 `windows-debug` 빌�
 	}
 }
 ```
+
+리버스 프록시 뒤에서는 서버가 보는 상대 주소가 모두 프록시 주소입니다. `realIpHeader`를 켜면 상대가 사설 주소
+(같은 머신, 도커 망, 내부망)일 때만 그 머리글의 IP 하나를 접속자 주소로 씁니다. 로그에는 `203.0.113.5 (via 172.18.0.3:51234)`처럼
+남고, `maxConnectionsPerAddress`도 이 주소로 셉니다. 프록시가 머리글을 접속자 IP로 **덮어쓰도록** 설정해야 하며(Caddy는
+`header_up X-Real-IP {client_ip}`), 서버 포트가 프록시를 거치지 않고 외부에 열려 있으면 켜지 않습니다.
+`maxConnectionsPerAddress`는 학교, PC방, 모바일 통신사처럼 여러 사람이 IP 하나를 같이 쓰는 곳이 있으므로 넉넉하게(예: 30) 둡니다.
+
+패킷 핸들러에서 난 예외는 그 연결만 끊고, 타이머(`addTimer`)와 `post()`로 넘긴 작업에서 난 예외는 로그만 남기고 서버는 계속 돕니다.
+그 밖에서 잡히지 않은 예외는 로그를 남기고 `abort()`해 덤프를 남깁니다.
+
+로그는 별도 스레드가 큐(8,192칸)에서 꺼내 씁니다. 출력이 막혀 큐가 차면 서버를 멈추지 않고 오래된 로그부터 버리며,
+버린 개수는 서버 상태 로그의 `logs dropped`에 남습니다. 연결마다 반복되는 경고와 오류(수신 속도 초과, 하트비트 시간 초과 등)는
+같은 종류를 1초에 한 번만 남기고, 그사이 생략한 개수를 `(N similar suppressed)`로 붙입니다.
 
 클라이언트의 `"network"`는 `transport`, `host`("127.0.0.1"), `port`(12345), `closeTimeoutSeconds`(5),
 `connectTimeoutSeconds`(5), `reconnectMaxDelaySeconds`(30, 0이면 재접속 안 함), `tickIntervalMs`(50, `onUpdate()` 간격)입니다.

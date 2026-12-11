@@ -43,7 +43,9 @@ namespace realtimenet
 
             if (self->settings.timeout.count() > 0 && idleTime >= self->settings.timeout)
             {
-                engineLogWarning("Heartbeat timeout from ", connection->getAddress(), ", resetting");
+                static thread_local LogThrottle throttle;
+                engineLogThrottled(throttle, LogLevel::Warning, "Heartbeat timeout from ", connection->getAddress(),
+                                   ", resetting");
 
                 if (self->stats)
                 {

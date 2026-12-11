@@ -56,7 +56,9 @@ namespace realtimenet
 
             if (size < packetHeaderSize || size > maxPacketSize)
             {
-                engineLogWarning("Invalid packet size ", size, " from ", connection->getAddress());
+                static thread_local LogThrottle throttle;
+                engineLogThrottled(throttle, LogLevel::Warning, "Invalid packet size ", size, " from ",
+                                   connection->getAddress());
                 return std::nullopt;
             }
 
@@ -82,13 +84,16 @@ namespace realtimenet
             }
             catch (const std::exception &e)
             {
-                engineLogError("Exception while handling packet id ", id, " from ", connection->getAddress(), ": ",
-                               e.what());
+                static thread_local LogThrottle throttle;
+                engineLogThrottled(throttle, LogLevel::Error, "Exception while handling packet id ", id, " from ",
+                                   connection->getAddress(), ": ", e.what());
                 return std::nullopt;
             }
             catch (...)
             {
-                engineLogError("Unknown exception while handling packet id ", id, " from ", connection->getAddress());
+                static thread_local LogThrottle throttle;
+                engineLogThrottled(throttle, LogLevel::Error, "Unknown exception while handling packet id ", id,
+                                   " from ", connection->getAddress());
                 return std::nullopt;
             }
 
@@ -105,7 +110,9 @@ namespace realtimenet
         {
             if (!handleControlPacket(connection, body))
             {
-                engineLogWarning("Invalid control packet from ", connection->getAddress());
+                static thread_local LogThrottle throttle;
+                engineLogThrottled(throttle, LogLevel::Warning, "Invalid control packet from ",
+                                   connection->getAddress());
                 return false;
             }
 
@@ -116,13 +123,17 @@ namespace realtimenet
 
         if (it == m_dispatchers.end())
         {
-            engineLogWarning("Unknown packet id ", id, " from ", connection->getAddress());
+            static thread_local LogThrottle throttle;
+            engineLogThrottled(throttle, LogLevel::Warning, "Unknown packet id ", id, " from ",
+                               connection->getAddress());
             return false;
         }
 
         if (!it->second(connection, body))
         {
-            engineLogWarning("Invalid packet id ", id, " from ", connection->getAddress());
+            static thread_local LogThrottle throttle;
+            engineLogThrottled(throttle, LogLevel::Warning, "Invalid packet id ", id, " from ",
+                               connection->getAddress());
             return false;
         }
 
