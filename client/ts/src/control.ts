@@ -1,7 +1,7 @@
 // realtime-net 엔진 제어 패킷(id 0). 본문 첫 uint16이 ControlType
 // 서버의 realtime-net network/internal/realtimenet/network/PacketHeader.hpp와 같아야 함
 
-import { controlPacketId, PacketWriter } from './packet.js';
+import { controlPacketId, PacketError, PacketReader, PacketWriter } from './packet.js';
 
 export enum ControlType {
     ServerHello = 1, // 서버 → 클라. 접속 직후 한 번. 본문: 하트비트 interval(uint16 초), timeout(uint16 초)
@@ -42,4 +42,11 @@ export function makeControl(type: ControlType, write?: (writer: PacketWriter) =>
     writer.writeUInt16(type);
     write?.(writer);
     return writer.finish();
+}
+
+// 제어 패킷 본문을 끝까지 읽었는지 확인. 남는 바이트가 있으면 형식 오류
+export function endControl(reader: PacketReader): void {
+    if (!reader.isEnd()) {
+        throw new PacketError('control packet has extra bytes');
+    }
 }

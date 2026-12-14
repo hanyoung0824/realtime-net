@@ -1,7 +1,8 @@
-// Connection 단위 테스트. 가짜 WebSocket과 가짜 타이머로 서버 없이 돌림
+// Client 단위 테스트. 가짜 WebSocket과 가짜 타이머로 서버 없이 돌림
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { Connection, type ConnectionOptions, type DisconnectInfo } from '../src/connection.js';
+import { Client, type DisconnectInfo } from '../src/client.js';
+import type { ClientSettings } from '../src/client-settings.js';
 import { ControlType, DisconnectReason, networkProtocolVersion, sessionTokenLength } from '../src/control.js';
 import { definePacket, serialize } from '../src/packet.js';
 import { FakeSocket, server } from './support/fake-socket.js';
@@ -15,7 +16,7 @@ const Note = definePacket<{ text: string }>('Note', 1, {
 });
 
 // 이벤트를 순서대로 모음
-function record(connection: Connection): { events: string[]; disconnects: DisconnectInfo[] } {
+function record(connection: Client): { events: string[]; disconnects: DisconnectInfo[] } {
     const events: string[] = [];
     const disconnects: DisconnectInfo[] = [];
     connection.onConnected = () => events.push('connected');
@@ -28,8 +29,8 @@ function record(connection: Connection): { events: string[]; disconnects: Discon
     return { events, disconnects };
 }
 
-async function connected(options: Partial<ConnectionOptions> = {}) {
-    const connection = new Connection({ url: 'ws://test', protocolVersion: appVersion, ...options });
+async function connected(options: Partial<ClientSettings> = {}) {
+    const connection = new Client({ url: 'ws://test', protocolVersion: appVersion, ...options });
     const log = record(connection);
     const connecting = connection.connect();
     const socket = FakeSocket.last;
@@ -67,7 +68,7 @@ describe('handshake', () => {
     });
 
     it('refuses an app version that is not a uint16', () => {
-        expect(() => new Connection({ url: 'ws://test', protocolVersion: 0x10000 })).toThrow(RangeError);
+        expect(() => new Client({ url: 'ws://test', protocolVersion: 0x10000 })).toThrow(RangeError);
     });
 });
 
@@ -217,18 +218,18 @@ describe('disconnect reasons', () => {
     });
 });
 
-describe('close', () => {
+describe('quit', () => {
     it('sends Logout when there is a session, closes and does not reconnect', async () => {
         const { connection, socket, disconnects } = await connected();
         socket.receive(server.sessionStarted(token));
-        connection.close();
+        connection.quit();
 
         expect(socket.controls.at(-1)).toBe(ControlType.Logout);
         expect(socket.closeCode).toBe(1000);
         expect(disconnects).toEqual([{ reason: undefined, willReconnect: false }]);
         expect(connection.hasSession).toBe(false);
 
-        connection.close();
+        connection.quit();
         vi.advanceTimersByTime(60_000);
         expect(disconnects).toHaveLength(1);
         expect(FakeSocket.instances).toHaveLength(1);
@@ -237,7 +238,7 @@ describe('close', () => {
 
     it('does not send Logout without a session', async () => {
         const { connection, socket } = await connected();
-        connection.close();
+        connection.quit();
 
         expect(socket.controls).toEqual([ControlType.ClientHello]);
     });
@@ -245,7 +246,7 @@ describe('close', () => {
     it('stops waiting to reconnect', async () => {
         const { connection, socket } = await connected();
         socket.drop();
-        connection.close();
+        connection.quit();
 
         vi.advanceTimersByTime(60_000);
         expect(FakeSocket.instances).toHaveLength(1);
@@ -262,7 +263,7 @@ describe('connect', () => {
     });
 
     it('fails the first connect without retrying', async () => {
-        const connection = new Connection({ url: 'ws://test', protocolVersion: appVersion });
+        const connection = new Client({ url: 'ws://test', protocolVersion: appVersion });
         const connecting = connection.connect();
         FakeSocket.last.drop();
 
@@ -273,7 +274,7 @@ describe('connect', () => {
     });
 
     it('fails the first connect after connectTimeoutSeconds', async () => {
-        const connection = new Connection({ url: 'ws://test', protocolVersion: appVersion, connectTimeoutSeconds: 2 });
+        const connection = new Client({ url: 'ws://test', protocolVersion: appVersion, connectTimeoutSeconds: 2 });
         const connecting = connection.connect();
         const failed = expect(connecting).rejects.toThrow('connect timed out');
 
@@ -283,9 +284,9 @@ describe('connect', () => {
     });
 
     it('fails the first connect when closed before connecting', async () => {
-        const connection = new Connection({ url: 'ws://test', protocolVersion: appVersion });
+        const connection = new Client({ url: 'ws://test', protocolVersion: appVersion });
         const connecting = connection.connect();
-        connection.close();
+        connection.quit();
 
         await expect(connecting).rejects.toThrow('closed before connecting');
     });
@@ -324,8 +325,8 @@ describe('events and packets', () => {
     it('hands received packets to their handler and drops the connection on an unknown id', async () => {
         const { connection, socket, disconnects } = await connected();
         const notes: string[] = [];
-        connection.on(Note, (note) => notes.push(note.text));
-        expect(() => connection.on(Note, () => {})).toThrow('already registered');
+        connection.registerHandler(Note, (note) => notes.push(note.text));
+        expect(() => connection.registerHandler(Note, () => {})).toThrow('already registered');
 
         const Other = definePacket<{ text: string }>('Other', 2, Note);
         socket.receive(serialize(Note, { text: 'one' }), serialize(Note, { text: 'two' }));

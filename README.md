@@ -22,9 +22,10 @@ utility/             설정, 로그
 packet/              패킷 정의와 읽기, 쓰기 (응용 protocol이 씀)
 network/             연결, 전송 방식(TcpStream, WebSocketStream), 하트비트
 server/              접속 수락, 연결 목록, 접속 제한, 세션
-client/              접속, 재접속, 이벤트 큐
-ts/                  브라우저 클라이언트 (TypeScript, @realtime-net/client). 패킷 형식(packet/과 같은 바이트), 제어 패킷, WebSocket 접속, 하트비트, 재접속
-tests/               테스트용 채팅 서버를 띄워 엔진 동작을 확인하는 시나리오 테스트 (Python). TS 클라이언트 테스트는 ts/tests/
+client/
+├── cpp/             C++ 클라이언트: 접속, 재접속, 이벤트 큐
+└── ts/              브라우저 클라이언트 (TypeScript, @realtime-net/client). C++ 클라이언트와 파일이 짝을 이룸
+tests/               테스트용 채팅 서버를 띄워 엔진 동작을 확인하는 시나리오 테스트 (Python). TS 클라이언트 테스트는 client/ts/tests/
 └── app/             시나리오 테스트가 쓰는 채팅 서버, 콘솔 클라이언트
 ```
 
@@ -51,19 +52,32 @@ tests/               테스트용 채팅 서버를 띄워 엔진 동작을 확�
 `size`는 헤더를 포함한 전체 길이이고 모든 정수와 실수는 little-endian입니다. 본문에는 uint16, uint64, int32(2의 보수), float32(IEEE 754), 문자열(UTF-8 바이트 길이 uint16 뒤에 바이트)을 씁니다. id 0은 엔진 제어 패킷입니다.
 WebSocket에서는 같은 바이트를 바이너리 메시지에 담아 보내며, 받는 쪽은 메시지 경계와 상관없이 이어 붙여 나눕니다.
 
-브라우저 쪽 구현은 `ts/`입니다. `packet.ts`(읽기, 쓰기, `definePacket`, 받은 바이트를 패킷으로 나누는 `PacketSplitter`), `control.ts`(제어 패킷), `connection.ts`(WebSocket 접속, 하트비트, 재접속, 세션 이어 붙이기)가 C++ `packet/`, `network/`, `client/`와 같은 규칙으로 동작합니다. 패킷 형식이나 제어 패킷, 하트비트 규칙을 바꾸면 C++과 함께 고치고 `cd ts && npm install && npm test`로 확인합니다.
+브라우저 쪽 구현은 `client/ts/`(`@realtime-net/client`)이고, C++ 클라이언트(`client/cpp/`)와 파일이 짝을 이룹니다.
+
+| C++ (`client/cpp/`) | TS (`client/ts/src/`) | 하는 일 |
+|---|---|---|
+| `Client` | `client.ts` (`Client`) | 접속, 패킷 핸들러(`registerHandler`), 재접속 판단, 콜백, `quit()` |
+| `ClientSettings` | `client-settings.ts` | 주소, 접속 제한 시간, 재접속 최대 대기. TS는 WebSocket만 써서 `url` 하나 |
+| `ServerConnection` | `server-connection.ts` | 연결 하나: 접속 인사, 하트비트, 서버의 끊김 알림 |
+| `ClientSession` | `client-session.ts` | 재접속 토큰, 세션 이어 붙이기, Logout |
+| `ReconnectTimer` | `reconnect-timer.ts` | 1, 2, 4초…로 늘어나는 재접속 대기 |
+| `packet/` 모듈 | `packet.ts` | 패킷 형식(읽기, 쓰기, `definePacket`, 받은 바이트를 패킷으로 나누는 `PacketSplitter`) |
+| `network/`의 ControlPackets, DisconnectReason | `control.ts` | 제어 패킷, 끊김 이유 |
+| `StreamClientTransport`, `NetworkThread`, `MainEventQueue` | 없음 | 브라우저는 WebSocket 하나에 스레드도 하나라 필요 없음 |
+
+C++은 상속해서 `onConnected` 같은 가상 함수를 덮어쓰고, TS는 같은 이름의 콜백 속성에 함수를 넣습니다. 패킷 형식이나 제어 패킷, 하트비트, 재접속 규칙을 바꾸면 두 클라이언트를 함께 고치고 `cd client/ts && npm install && npm test`로 확인합니다. 응용은 이 폴더를 소스로 가져다 씁니다(TS 경로 별칭 `@realtime-net/client`가 `client/ts/src/index.ts`를 가리키게 함).
 
 TS 테스트는 두 가지입니다.
 
-- `packet.test.ts`, `connection.test.ts`: 서버 없이 가짜 WebSocket과 가짜 타이머로 돌립니다. 패킷 형식, 접속 인사, 하트비트, 재접속 간격, 세션 이어 붙이기, 끊김 이유별 동작, `close()`를 확인합니다
+- `packet.test.ts`, `client.test.ts`: 서버 없이 가짜 WebSocket과 가짜 타이머로 돌립니다. 패킷 형식, 접속 인사, 하트비트, 재접속 간격, 세션 이어 붙이기, 끊김 이유별 동작, `quit()`를 확인합니다
 - `server.test.ts`: 빌드한 테스트 채팅 서버를 WebSocket으로 띄워 실제로 접속합니다. 채팅(C++ 서버와 같은 패킷 형식), 버전 불일치, 하트비트, 로그인 제한 시간, 서버 가득 참, 네트워크 단절 뒤 재접속(중간 TCP 프록시로 끊음), 세션 만료 뒤 다시 로그인, Logout, 서버 종료(Windows 제외)를 확인합니다. 서버 경로가 없으면 건너뜁니다
 
 ```sh
 cmake --build --preset linux-debug --target test_app_server
-cd ts && REALTIME_NET_TEST_SERVER=../build/linux-debug/tests/app/server/server npm test
+cd client/ts && REALTIME_NET_TEST_SERVER=../../build/linux-debug/tests/app/server/server npm test
 ```
 
-테스트용 채팅 패킷의 TS 정의는 `ts/tests/support/chat-protocol.ts`에 있습니다. `tests/app/protocol`을 바꾸면 같이 바꿉니다. 응용은 이 폴더를 소스로 가져다 씁니다(TS 경로 별칭 `@realtime-net/client`가 `ts/src/index.ts`를 가리키게 함).
+테스트용 채팅 패킷의 TS 정의는 `client/ts/tests/support/chat-protocol.ts`에 있습니다. `tests/app/protocol`을 바꾸면 같이 바꿉니다.
 
 ## 빌드
 

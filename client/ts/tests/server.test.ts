@@ -1,9 +1,10 @@
 // 실제 서버에 붙는 통합 테스트. 빌드한 테스트 채팅 서버(tests/app/server)를 WebSocket으로 띄움
 // REALTIME_NET_TEST_SERVER가 없으면 건너뜀. 예 (Windows, 저장소 폴더에서 빌드한 뒤):
-//   cd ts && REALTIME_NET_TEST_SERVER=../build/windows/tests/app/server/Debug/server.exe npm test
+//   cd client/ts && REALTIME_NET_TEST_SERVER=../../build/windows/tests/app/server/Debug/server.exe npm test
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { Connection, type ConnectionOptions, type DisconnectInfo } from '../src/connection.js';
+import { Client, type DisconnectInfo } from '../src/client.js';
+import type { ClientSettings } from '../src/client-settings.js';
 import { DisconnectReason } from '../src/control.js';
 import {
     Chat,
@@ -16,21 +17,21 @@ import {
 import { serverPath, sleep, TcpProxy, TestServer, waitFor } from './support/test-server.js';
 
 class ChatClient {
-    readonly connection: Connection;
+    readonly connection: Client;
     readonly notices: { sender: string; message: string }[] = [];
     readonly results: { result: NicknameResult; nickname: string }[] = [];
     readonly events: string[] = [];
     readonly disconnects: DisconnectInfo[] = [];
 
-    constructor(url: string, options: Partial<ConnectionOptions> = {}) {
-        this.connection = new Connection({
+    constructor(url: string, options: Partial<ClientSettings> = {}) {
+        this.connection = new Client({
             url,
             protocolVersion: chatProtocolVersion,
             reconnectMaxDelaySeconds: 0,
             ...options,
         });
-        this.connection.on(ChatNotify, (packet) => this.notices.push(packet));
-        this.connection.on(SetNicknameResult, (packet) => this.results.push(packet));
+        this.connection.registerHandler(ChatNotify, (packet) => this.notices.push(packet));
+        this.connection.registerHandler(SetNicknameResult, (packet) => this.results.push(packet));
         this.connection.onConnected = () => this.events.push('connected');
         this.connection.onDisconnected = (info) => {
             this.events.push('disconnected');
@@ -78,7 +79,7 @@ async function startProxy(server: TestServer): Promise<TcpProxy> {
 }
 
 afterEach(async () => {
-    clients.forEach((client) => client.connection.close());
+    clients.forEach((client) => client.connection.quit());
     await Promise.all(proxies.map((proxy) => proxy.close()));
     await Promise.all(servers.map((server) => server.stop()));
     clients = [];
@@ -194,7 +195,7 @@ describe.skipIf(!serverPath)('test chat server', { timeout: 20_000 }, () => {
         await client.login('alice');
     });
 
-    it('ends the session at once on close() with Logout', async () => {
+    it('ends the session at once on quit() with Logout', async () => {
         const server = await startServer();
         const alice = new ChatClient(server.url);
         const bob = new ChatClient(server.url);
@@ -204,7 +205,7 @@ describe.skipIf(!serverPath)('test chat server', { timeout: 20_000 }, () => {
         await bob.login('bob');
 
         // Logout이 없으면 재접속을 30초(기본값) 기다린 뒤에야 나감
-        alice.connection.close();
+        alice.connection.quit();
         await bob.waitForNotice('alice left');
     });
 

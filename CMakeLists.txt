@@ -36,11 +36,18 @@ set(PCH_HEADERS
 
 # 모듈 폴더의 include/, internal/, src/를 타깃에 연결함
 # realtime_net_<모듈>과 별칭 realtimenet::<모듈>을 만들고, internal/이 있으면 realtime_net_<모듈>_internal도 만듦
+# 모듈 폴더는 기본이 <모듈>/이고, DIR로 바꿀 수 있음 (client는 client/cpp/)
 function(realtime_net_add_module module)
+	cmake_parse_arguments(PARSE_ARGV 1 arg "" "DIR" "")
 	set(target realtime_net_${module})
-	set(dir ${CMAKE_CURRENT_SOURCE_DIR}/${module})
 
-	add_library(${target} STATIC ${ARGN})
+	if(arg_DIR)
+		set(dir ${CMAKE_CURRENT_SOURCE_DIR}/${arg_DIR})
+	else()
+		set(dir ${CMAKE_CURRENT_SOURCE_DIR}/${module})
+	endif()
+
+	add_library(${target} STATIC ${arg_UNPARSED_ARGUMENTS})
 	add_library(realtimenet::${module} ALIAS ${target})
 	target_include_directories(${target} PUBLIC ${dir}/include)
 	target_compile_features(${target} PUBLIC cxx_std_20)
@@ -157,26 +164,26 @@ target_link_libraries(realtime_net_server
 target_precompile_headers(realtime_net_server PRIVATE ${PCH_HEADERS})
 
 # client
-realtime_net_add_module(client
-	${CMAKE_CURRENT_SOURCE_DIR}/client/include/realtimenet/client/Client.hpp
-	${CMAKE_CURRENT_SOURCE_DIR}/client/include/realtimenet/client/ClientSettings.hpp
-	${CMAKE_CURRENT_SOURCE_DIR}/client/src/Client.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/client/src/ClientSession.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/client/src/ClientSession.hpp
-	${CMAKE_CURRENT_SOURCE_DIR}/client/src/ClientSettings.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/client/src/ClientTransport.hpp
-	${CMAKE_CURRENT_SOURCE_DIR}/client/src/ClientTransportFactory.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/client/src/ClientTransportFactory.hpp
-	${CMAKE_CURRENT_SOURCE_DIR}/client/src/MainEventQueue.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/client/src/MainEventQueue.hpp
-	${CMAKE_CURRENT_SOURCE_DIR}/client/src/NetworkThread.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/client/src/NetworkThread.hpp
-	${CMAKE_CURRENT_SOURCE_DIR}/client/src/ReconnectTimer.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/client/src/ReconnectTimer.hpp
-	${CMAKE_CURRENT_SOURCE_DIR}/client/src/ServerConnection.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/client/src/ServerConnection.hpp
-	${CMAKE_CURRENT_SOURCE_DIR}/client/src/StreamClientTransport.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/client/src/StreamClientTransport.hpp
+realtime_net_add_module(client DIR client/cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/client/cpp/include/realtimenet/client/Client.hpp
+	${CMAKE_CURRENT_SOURCE_DIR}/client/cpp/include/realtimenet/client/ClientSettings.hpp
+	${CMAKE_CURRENT_SOURCE_DIR}/client/cpp/src/Client.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/client/cpp/src/ClientSession.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/client/cpp/src/ClientSession.hpp
+	${CMAKE_CURRENT_SOURCE_DIR}/client/cpp/src/ClientSettings.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/client/cpp/src/ClientTransport.hpp
+	${CMAKE_CURRENT_SOURCE_DIR}/client/cpp/src/ClientTransportFactory.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/client/cpp/src/ClientTransportFactory.hpp
+	${CMAKE_CURRENT_SOURCE_DIR}/client/cpp/src/MainEventQueue.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/client/cpp/src/MainEventQueue.hpp
+	${CMAKE_CURRENT_SOURCE_DIR}/client/cpp/src/NetworkThread.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/client/cpp/src/NetworkThread.hpp
+	${CMAKE_CURRENT_SOURCE_DIR}/client/cpp/src/ReconnectTimer.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/client/cpp/src/ReconnectTimer.hpp
+	${CMAKE_CURRENT_SOURCE_DIR}/client/cpp/src/ServerConnection.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/client/cpp/src/ServerConnection.hpp
+	${CMAKE_CURRENT_SOURCE_DIR}/client/cpp/src/StreamClientTransport.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/client/cpp/src/StreamClientTransport.hpp
 )
 target_link_libraries(realtime_net_client
 	PUBLIC realtimenet::network
